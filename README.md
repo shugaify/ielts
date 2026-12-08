@@ -1,5 +1,8 @@
 # IELTS Mock Test
 
+**إعداد وبرمجة: الدكتور عثمان محمد الشقيفي**  
+Prepared and programmed by Dr. Othman Mohammed Al-Shuqaifi
+
 An interactive IELTS Academic practice test for students: Listening, Reading, Writing and Speaking, with step-by-step hints, band scores, an answer review, teacher-set timing and a plagiarism check.
 
 Everything is in one HTML file. It runs in any modern browser with no server and no install.
