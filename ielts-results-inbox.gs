@@ -18,6 +18,7 @@ const SHEET_NAME = 'Results';
 const HEAD = ['Received', 'Name', 'Class', 'Mode', 'Minutes (L/R/W/S)',
   'Listening raw', 'Listening band', 'Reading raw', 'Reading band',
   'Writing band', 'Speaking band', 'Overall', 'Hints used',
+  'Teacher link', 'Pasted chars (T1/T2)', 'Left test (times / seconds)',
   'Task 1 words', 'Task 2 words', 'Task 1 text', 'Task 2 text', 'Result code'];
 
 function doPost(e) {
@@ -40,6 +41,9 @@ function doPost(e) {
       d.L ? d.L.raw + '/' + d.L.of : '', d.L ? d.L.band : '',
       d.R ? d.R.raw + '/' + d.R.of : '', d.R ? d.R.band : '',
       num(d.W), num(d.S), num(d.O), num(d.hints),
+      d.set ? (d.set.signed ? 'yes' : 'NO') : '',
+      d.integ ? (d.integ.w1 ? d.integ.w1.pasted : 0) + ' / ' + (d.integ.w2 ? d.integ.w2.pasted : 0) : '',
+      d.integ ? d.integ.away + ' / ' + d.integ.awayS : '',
       count(w.w1), count(w.w2), safe(w.w1), safe(w.w2), safe(d.code)
     ]);
     return ContentService.createTextOutput('ok');

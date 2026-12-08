@@ -29,7 +29,7 @@ The teacher makes test links in **Teacher → Test settings**: minutes per secti
 ## Collecting answers
 
 - **Result codes (work everywhere):** students press **Copy result code** on the Results page and send it to the teacher, who pastes it into the Teacher tab.
-- **Google Sheets (automatic):** follow the steps at the top of `ielts-results-inbox.gs`. The inbox link must be built into `index.html`, or into a student file downloaded from the Teacher tab.
+- **Google Sheets (automatic, set up):** when a student finishes the last section, the result is sent to the teacher's "IELTS results" Google Sheet. The inbox link is built into `index.html`. The script is in `ielts-results-inbox.gs`.
 
 ## Notes
 
