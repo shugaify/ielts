@@ -27,8 +27,9 @@ button{cursor:pointer}
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 .mute{color:var(--mute)}
-.need-sample,.need-dict,.need-tts{display:none!important}
-body.has-sample .need-sample,body.has-dict .need-dict{display:inline-flex!important}
+.need-mcp,.need-sample,.need-dict,.need-tts{display:none!important}
+body.has-mcp .need-mcp,body.has-sample .need-sample,body.has-dict .need-dict{display:inline-flex!important}
+body.has-mcp div.need-mcp{display:block!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -432,7 +433,8 @@ use('dictation').then(d=>{CAP.dict=d;if(!d)return;document.body.classList.add('h
   d.onState(({state})=>{document.querySelectorAll('.mic').forEach(b=>b.setAttribute('aria-pressed',state==='listening'&&b.dataset.t===dictTarget?'true':'false'))});
 }catch(e){}});
 let TEACH=CFG.teacher&&!CFG.student;
-use('user').then(async u=>{CAP.user=u;if(!u||CFG.student)return;let ok=false;try{ok=(await u.isOwner())||(await u.canEdit())}catch(e){}if(ok&&!TEACH){TEACH=true;nav();if(S.view==='teacher')render()}});
+use('user').then(async u=>{CAP.user=u;if(!u||CFG.student)return;let ok=false;try{ok=(await u.isOwner())||(await u.canEdit())}catch(e){}if(ok&&!TEACH){TEACH=true;nav();if(S.view==='teacher')render();if(CAP.mcp&&S.view==='teacher'&&!sheetState.auto){sheetState.auto=true;loadSheet(true)}}});
+use('mcp').then(m=>{CAP.mcp=m;if(m)document.body.classList.add('has-mcp');if(m&&S.view==='teacher'&&TEACH&&!sheetState.auto){sheetState.auto=true;loadSheet(true)}});
 use('db').then(d=>{CAP.db=d;if(S.view==='teacher')teacherSub()});
 
 /* ================= NAV / CLOCK ================= */
@@ -733,6 +735,7 @@ function vTeacher(){
   const sel=rows.find(r=>r.name+'|'+r.at===tSel),O=originality(rows);
   return `<div class="wrap"><div class="secHead"><div><h1>Class results</h1><p class="mute" style="margin:6px 0 0">${rows.length} submission${rows.length===1?'':'s'}.</p></div><div class="row"><button class="btn sm pri need-sample" data-aimarkall ${rows.length?'':'disabled'}>Mark all with Claude</button><button class="btn sm" data-csv ${rows.length?'':'disabled'}>Copy as spreadsheet</button></div></div>
   ${settingsHTML()}
+  <div class="need-mcp" style="display:block">${sheetPanel()}</div>
   <h2 style="font-size:24px;margin:30px 0 10px">Results</h2>
   ${tStatus?`<p class="mute">${esc(tStatus)}</p>`:''}
   ${rows.length?`<div class="tbl"><table><thead><tr><th>Student</th><th>Class</th><th class="n">Listening</th><th class="n">Reading</th><th class="n">Writing</th><th class="n">Speaking</th><th class="n">Overall</th><th class="n">Hints</th><th>Checks</th></tr></thead><tbody>
@@ -751,7 +754,7 @@ function render(){
   app.innerHTML=v==='L'?vListen():v==='R'?vRead():v==='W'?vWrite():v==='S'?vSpeak():v==='results'?vResults():v==='teacher'?vTeacher():vStart();
   nav();
 }
-function go(v){if(recNow)recStop();S.view=v;save();render();window.scrollTo({top:0})}
+function go(v){if(recNow)recStop();if(v==='teacher'&&CAP.mcp&&TEACH&&!sheetState.auto){sheetState.auto=true;setTimeout(()=>loadSheet(true),50)}S.view=v;save();render();window.scrollTo({top:0})}
 
 /* ================= AUDIO ================= */
 function tapeLine(i){
@@ -952,8 +955,48 @@ function markPanel(r){
   return `<div class="panel" style="margin-top:14px;background:var(--bg)"><div class="row" style="justify-content:space-between"><h3 style="font-size:19px">Marking</h3><button class="btn sm pri need-sample" data-aimark="${esc(key)}" ${ai.wait?'disabled':''}>${ai.band!=null||ai.w1||ai.w2||ai.sp?'Mark again with Claude':'Mark with Claude'}</button></div>
   ${ai.err?`<p style="color:var(--bad);margin:6px 0">${esc(ai.err)}</p>`:''}
   ${(!r.min||+r.min.W>0)?row('Writing Task 1',ai.w1,'w1',t.w1)+row('Writing Task 2',ai.w2,'w2',t.w2):''}
-  ${(!r.min||+r.min.S>0)?row('Speaking',ai.sp,'S',t.S)+`<p class="mute" style="font-size:13px;margin:4px 0 0">Claude marks speaking from the transcript, so pronunciation is not included. Listen to the recordings (the link is in the Recordings column of your Google Sheet) and adjust the band if needed.</p>`:''}
+  ${(!r.min||+r.min.S>0)?row('Speaking',ai.sp,'S',t.S)+`<p class="mute" style="font-size:13px;margin:4px 0 0">Claude marks speaking from the transcript, so pronunciation is not included. ${S.recLinks&&S.recLinks[key]?`<a href="${esc(S.recLinks[key])}" target="_blank" rel="noopener">Listen to the recordings</a> and adjust the band if needed.`:'Listen to the recordings (the link is in the Recordings column of your Google Sheet) and adjust the band if needed.'}</p>`:''}
   <p style="margin:10px 0 0">Writing <b>${e.W.v==null?'—':e.W.v.toFixed(1)}</b> · Speaking <b>${e.Sp.v==null?'—':e.Sp.v.toFixed(1)}</b> · Overall <b>${e.O==null?'—':e.O.toFixed(1)}</b></p></div>`;
+}
+
+/* ================= LOAD RESULTS FROM GOOGLE SHEET (Claude page) ================= */
+const SHEET_DEFAULT='1n-b9o3XlIYO6M5fFASkFV2ahaxVhUTjY9EVqt0HrGco';
+let sheetState={busy:false,msg:'',at:0,auto:false};
+const sheetId=()=>{const v=String(S.tset.sheet||SHEET_DEFAULT).trim(),m=v.match(/\/d\/([\w-]{20,})/);return m?m[1]:v};
+function valuesOf(res){
+  let p=res&&res.payload!==undefined?res.payload:res;
+  if(p&&Array.isArray(p.values))return p.values;
+  const txt=typeof p==='string'?p:(p&&Array.isArray(p.content)?p.content.map(c=>c.text||'').join(''):'');
+  try{const j=JSON.parse(txt);if(Array.isArray(j.values))return j.values}catch(e){}
+  return null;
+}
+async function loadSheet(thenMark){
+  if(sheetState.busy)return;const mcp=CAP.mcp;if(!mcp){toast('Loading from Google Sheets works on the Claude page only.');return}
+  sheetState.busy=true;sheetState.msg='Reading your Google Sheet…';rerenderT();
+  try{
+    const res=await mcp.callTool('Google Sheets','get_values',{spreadsheetId:sheetId(),range:'Results!A1:Z3000'});
+    const vals=valuesOf(res);if(!vals||!vals.length)throw {code:'empty'};
+    const head=vals[0].map(String),ci=head.indexOf('Result code'),ri=head.indexOf('Recordings');
+    if(ci<0)throw {code:'nocol'};
+    const have=new Set(allRows().map(mkey));let added=0;S.recLinks=S.recLinks||{};
+    for(const row of vals.slice(1)){const o=dec(row[ci]||'');if(!o||!o.name&&!o.at)continue;const k=mkey(o);
+      if(ri>=0&&/^https:\/\/drive\.google\.com\//.test(String(row[ri]||'')))S.recLinks[k]=String(row[ri]);
+      if(!have.has(k)){S.pasted.push(o);have.add(k);added++}}
+    save();sheetState.at=Date.now();sheetState.msg=added?added+' new result'+(added>1?'s':'')+' loaded from your sheet.':'No new results in your sheet.';
+    sheetState.busy=false;rerenderT();
+    if(thenMark&&CAP.sample&&allRows().some(r=>{const a=((S.marks||{})[mkey(r)]||{}).ai;return !a||a.err}))aiMarkAll();
+  }catch(e){
+    sheetState.busy=false;
+    sheetState.msg=e&&e.code==='nocol'?'Your sheet has no "Result code" column.':e&&e.code==='empty'?'The Results tab of your sheet is empty.':/not_granted|denied|authz|consent/i.test(String(e&&(e.code||e.message)))?'Allow this page to use your Google Sheets connector, then try again.':'Could not read your sheet. Check the sheet link below and that Google Sheets is connected in Claude.';
+    rerenderT();
+  }
+}
+function sheetPanel(){
+  return `<div class="panel" style="margin-top:22px"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="font-size:22px">Results from your Google Sheet</h2>${sheetState.at?`<span class="mute" style="font-size:13px">Updated ${new Date(sheetState.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span>`:''}</div>
+  <p class="mute" style="margin:6px 0 12px;font-size:15px">Loads every finished test from your sheet, then marks Writing and Speaking with Claude. Opening this tab does it automatically.</p>
+  <div class="row"><button class="btn pri" data-loadsheet ${sheetState.busy?'disabled':''}>${sheetState.busy?'Loading…':'Load and mark new results'}</button><a class="btn sm" href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId())}/edit" target="_blank" rel="noopener">Open the sheet</a></div>
+  ${sheetState.msg?`<p style="margin:10px 0 0;font-size:15px">${esc(sheetState.msg)}</p>`:''}
+  <details style="margin-top:10px"><summary class="mute" style="cursor:pointer;font-size:14px">Sheet link</summary><input type="text" data-tsheet value="${esc(S.tset.sheet||'https://docs.google.com/spreadsheets/d/'+SHEET_DEFAULT+'/edit')}" spellcheck="false" style="margin-top:6px"></details></div>`;
 }
 
 /* ================= EVENTS ================= */
@@ -980,6 +1023,7 @@ document.addEventListener('click',e=>{
   if(d.mini){const n=+d.mini;clearInterval(mini?.iv);mini={left:n,iv:setInterval(()=>{mini.left--;const el=$('#miniT');if(el)el.textContent=mmss(Math.max(0,mini.left));if(mini.left<=0){clearInterval(mini.iv);toast(n===60?'Preparation time is over. Start speaking now.':'Two minutes are up. Stop speaking.');mini=null}},1000)};$('#miniT').textContent=mmss(n);if(n===120)say('Please begin speaking now.');return}
   if('qrbig' in d){qrBig();return}
   if('qrdl' in d){qrSave();return}
+  if('loadsheet' in d){loadSheet(true);return}
   if('dlfile' in d){studentFile();return}
   if(d.pair){tPair=tPair===+d.pair?null:+d.pair;const y=window.scrollY;render();window.scrollTo({top:y});return}
   if('runsrc' in d){origCache.key='';const y=window.scrollY;render();window.scrollTo({top:y});toast(S.srcText.trim()?'Checked every essay against your source.':'Paste a source first.');return}
@@ -1002,6 +1046,7 @@ app.addEventListener('input',e=>{
   if('src' in d){S.srcText=t.value;save();return}
   if('tnopaste' in d){S.tset.nopaste=t.checked;syncSet();return}
   if('tbase' in d){S.tset.base=t.value.trim();syncSet();return}
+  if('tsheet' in d){S.tset.sheet=t.value.trim();save();return}
   if('tinbox' in d){S.tset.inbox=t.value.trim();save();return}
   if(t.id==='nm'){S.name=t.value;save();return}
   if(t.id==='cl'){S.cls=t.value;save();return}
