@@ -224,6 +224,12 @@ textarea{min-height:120px;resize:vertical;line-height:1.6}
 .mins input{font-size:20px;font-weight:700;width:100%;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);font-variant-numeric:tabular-nums}
 .mins span{font-size:14px;color:var(--mute)}
 @media(max-width:640px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.tgrid .tot{border-left:0;padding-left:0;grid-column:1/-1}}
+.rec .dot{width:10px;height:10px;border-radius:50%;background:var(--red);display:inline-block}
+.rec[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.rec[aria-pressed=true] .dot{background:#fff;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+.sq audio,.row audio{height:36px;max-width:100%}
+.mk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
 .chip{display:inline-block;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;margin:2px 0;line-height:1.35}
 .chip.hi{background:var(--bad);color:#fff}
 .chip.mid{background:var(--hl);color:#2a2200}
@@ -366,7 +372,7 @@ const QMAP={};[...LQ,...RQ].forEach(q=>QMAP[q.k]=q);
 
 /* ================= STATE ================= */
 const KEY=CFG.student?'ieltsMockStudent1':'ieltsMock1';
-const fresh=()=>({v:1,name:'',cls:'',mode:CFG.mode==='exam'?'exam':'practice',cfgKey:CFGKEY,view:'start',started:false,ans:{},hint:{},tl:{L:CFG.min.L*60,R:CFG.min.R*60,W:CFG.min.W*60,S:CFG.min.S*60},done:{},played:{},rp:'A',w:{w1:'',w2:''},wfb:{},wself:{},s:{p1:['','','',''],notes:'',p2:'',p3:['','','']},sfb:null,sself:'',sent:false,pasted:[],integ:INTEG0(),srcText:''});
+const fresh=()=>({v:1,name:'',cls:'',mode:CFG.mode==='exam'?'exam':'practice',cfgKey:CFGKEY,view:'start',started:false,ans:{},hint:{},tl:{L:CFG.min.L*60,R:CFG.min.R*60,W:CFG.min.W*60,S:CFG.min.S*60},done:{},played:{},rp:'A',w:{w1:'',w2:''},wfb:{},wself:{},s:{p1:['','','',''],notes:'',p2:'',p3:['','','']},sfb:null,sself:'',sent:false,pasted:[],integ:INTEG0(),srcText:'',rec:{},marks:{}});
 let S=fresh();
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.v===1)S=Object.assign(fresh(),o)}}catch(e){}
 if(window.claude?.hot?.data?.v===1)S=Object.assign(fresh(),window.claude.hot.data);
@@ -375,7 +381,7 @@ const examLocked=CFG.signed;
 if(S.cfgKey!==CFGKEY){for(const k in DEF){if(!S.done[k])S.tl[k]=CFG.min[k]*60;delete S['warned'+k]}S.cfgKey=CFGKEY}
 if(S.view&&SECS.some(x=>x.k===S.view)&&!CFG.min[S.view])S.view='start';
 S.tset=S.tset||{min:{...CFG.min},mode:CFG.mode,inbox:CFG.inbox,nopaste:!!CFG.nopaste};
-S.integ=S.integ||INTEG0();S.srcText=S.srcText||'';
+S.integ=S.integ||INTEG0();S.rec=S.rec||{};S.marks=S.marks||{};S.srcText=S.srcText||'';
 let saveT=0;
 const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},300)};
 try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
@@ -554,8 +560,8 @@ function micBtn(id){return `<button class="btn sm mic need-dict" data-mic="${id}
 function vSpeak(){
   const done=S.done.S,sh=k=>{const lv=S.hint['s'+k]||0;return lv?`<div class="hbox">${esc(SP.hints[k])}</div>`:(practice()&&!done?`<button class="btn sm hint" data-hint="s${k}">Hint</button>`:'')};
   const ask=(t,id,i,arr)=>`<div class="sq"><div class="row" style="justify-content:space-between"><span class="qt">${esc(t)}</span><button class="btn sm" data-say="${esc(t)}">Hear question</button></div>
-    <textarea id="${id}" data-sp="${arr}" data-i="${i}" style="min-height:80px" placeholder="Answer out loud, then type or dictate what you said" ${done?'readonly':''}>${esc(arr==='p1'?S.s.p1[i]:S.s.p3[i])}</textarea><div class="row">${micBtn(id)}</div></div>`;
-  return `<div class="wrap"><div class="secHead"><div><h1>Speaking</h1><p class="mute" style="margin:6px 0 0">Speak your answers out loud, as in the real interview. Use <b>Speak</b> to turn your voice into text, or type what you said.</p></div></div>
+    <textarea id="${id}" data-sp="${arr}" data-i="${i}" style="min-height:80px" placeholder="Record your answer, or type what you said" ${done?'readonly':''}>${esc(arr==='p1'?S.s.p1[i]:S.s.p3[i])}</textarea><div class="row">${recBtn(id)}${micBtn(id)}</div></div>`;
+  return `<div class="wrap"><div class="secHead"><div><h1>Speaking</h1><p class="mute" style="margin:6px 0 0">Press <b>Record answer</b> and speak, as in the real interview. Your teacher hears the recording. ${SRC?'Your words also appear in the box as you speak; correct any mistakes afterwards.':'Then type what you said in the box.'} Do not reload the page before you finish: recordings are kept until you send your results.</p></div></div>
   <p class="live" id="live" aria-live="polite"></p>
   <section class="task"><div><h2 style="font-size:24px">Part 1 · Introduction</h2><p class="mute">4–5 minutes. Short, natural answers.</p>${sh('p1')}</div><div>${SP.p1.map((t,i)=>ask(t,'p1-'+i,i,'p1')).join('')}</div></section>
   <section class="task"><div><h2 style="font-size:24px;margin-bottom:14px">Part 2 · Long turn</h2>
@@ -563,7 +569,7 @@ function vSpeak(){
     <div style="margin-top:22px">${sh('p2')}</div></div>
     <div><div class="panel"><div class="row" style="justify-content:space-between"><span class="timer" id="miniT">${mini?mmss(mini.left):'1:00'}</span><div class="row"><button class="btn sm" data-mini="60">Prepare · 1 min</button><button class="btn sm pri" data-mini="120">Speak · 2 min</button></div></div>
     <label class="field" style="margin-top:12px"><span style="font-weight:600">Notes</span><textarea id="sp-notes" data-spf="notes" style="min-height:80px" ${done?'readonly':''}>${esc(S.s.notes)}</textarea></label></div>
-    <label class="field" style="margin-top:14px"><span style="font-weight:600">What you said</span><textarea id="sp-p2" data-spf="p2" style="min-height:170px" ${done?'readonly':''}>${esc(S.s.p2)}</textarea></label><div class="row" style="margin-top:8px">${micBtn('sp-p2')}</div></div></section>
+    <label class="field" style="margin-top:14px"><span style="font-weight:600">What you said</span><textarea id="sp-p2" data-spf="p2" style="min-height:170px" ${done?'readonly':''}>${esc(S.s.p2)}</textarea></label><div class="row" style="margin-top:8px">${recBtn('sp-p2')}${micBtn('sp-p2')}</div></div></section>
   <section class="task"><div><h2 style="font-size:24px">Part 3 · Discussion</h2><p class="mute">4–5 minutes. Longer answers with reasons and examples.</p>${sh('p3')}</div><div>${SP.p3.map((t,i)=>ask(t,'p3-'+i,i,'p3')).join('')}</div></section>
   <div class="row"><button class="btn need-sample" data-ais>Get speaking feedback</button></div><div id="fb-s">${fbHTML(S.sfb)}</div>
   ${done&&selfMark()?bandSel('sself',S.sself,'Self or teacher band for speaking'):''}
@@ -583,7 +589,7 @@ function scores(){
 function buildSub(){
   const sc=scores();
   const on=k=>!!CFG.min[k];
-  return {v:1,name:S.name,cls:S.cls,at:Date.now(),mode:S.mode,min:CFG.min,set:{signed:CFG.signed,np:!!CFG.nopaste},L:on('L')?{raw:sc.lr,of:LQ.length,band:sc.L}:null,R:on('R')?{raw:sc.rr,of:RQ.length,band:sc.R}:null,W:on('W')?sc.W:null,S:on('S')?sc.Sp:null,O:sc.O,hints:hintTotal(),integ:S.integ,ans:S.ans,hint:S.hint,w:S.w,wb:{w1:S.wfb.w1?.band??S.wself.w1??null,w2:S.wfb.w2?.band??S.wself.w2??null},sp:S.s};
+  return {v:1,name:S.name,cls:S.cls,at:Date.now(),mode:S.mode,min:CFG.min,set:{signed:CFG.signed,np:!!CFG.nopaste},L:on('L')?{raw:sc.lr,of:LQ.length,band:sc.L}:null,R:on('R')?{raw:sc.rr,of:RQ.length,band:sc.R}:null,W:on('W')?sc.W:null,S:on('S')?sc.Sp:null,O:sc.O,hints:hintTotal(),integ:S.integ,rec:S.rec||{},ans:S.ans,hint:S.hint,w:S.w,wb:{w1:S.wfb.w1?.band??S.wself.w1??null,w2:S.wfb.w2?.band??S.wself.w2??null},sp:S.s};
 }
 const enc=o=>'IELTS1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const dec=s=>{try{const m=String(s).trim().match(/^IELTS1:([A-Za-z0-9+/=]+)/);return m?JSON.parse(decodeURIComponent(escape(atob(m[1])))):null}catch(e){return null}};
@@ -683,15 +689,16 @@ function vTeacher(){
   teacherSub();
   const rows=allRows(),f=x=>x==null?'—':Number(x).toFixed(1),dt=t=>new Date(t).toLocaleString([], {dateStyle:'medium',timeStyle:'short'});
   const sel=rows.find(r=>r.name+'|'+r.at===tSel),O=originality(rows);
-  return `<div class="wrap"><div class="secHead"><div><h1>Class results</h1><p class="mute" style="margin:6px 0 0">${rows.length} submission${rows.length===1?'':'s'}.</p></div><button class="btn sm" data-csv ${rows.length?'':'disabled'}>Copy as spreadsheet</button></div>
+  return `<div class="wrap"><div class="secHead"><div><h1>Class results</h1><p class="mute" style="margin:6px 0 0">${rows.length} submission${rows.length===1?'':'s'}.</p></div><div class="row"><button class="btn sm pri need-sample" data-aimarkall ${rows.length?'':'disabled'}>Mark all with Claude</button><button class="btn sm" data-csv ${rows.length?'':'disabled'}>Copy as spreadsheet</button></div></div>
   ${settingsHTML()}
   <h2 style="font-size:24px;margin:30px 0 10px">Results</h2>
   ${tStatus?`<p class="mute">${esc(tStatus)}</p>`:''}
   ${rows.length?`<div class="tbl"><table><thead><tr><th>Student</th><th>Class</th><th>Submitted</th><th class="n">Listening</th><th class="n">Reading</th><th class="n">Writing</th><th class="n">Speaking</th><th class="n">Overall</th><th class="n">Hints</th><th>Checks</th></tr></thead><tbody>
-  ${rows.map(r=>{const k=r.name+'|'+r.at;return `<tr class="${k===tSel?'sel':''}"><td><button class="btn sm" data-tsel="${esc(k)}" style="border:0;padding:4px 0;text-align:left">${esc(r.name||'No name')}</button><br><span class="mute" style="font-size:13px">${r.mode==='exam'?'Exam':'Practice'} · ${r.min?KS.reduce((a,k)=>a+(+r.min[k]||0),0)+' min':''} · ${r.src==='online'?'online':'code'}</span></td><td>${esc(r.cls)}</td><td style="white-space:nowrap">${esc(dt(r.at))}</td><td class="n">${f(r.L?.band)}${r.L?`<br><small class="mute">${esc(r.L.raw)}/${esc(r.L.of)}</small>`:''}</td><td class="n">${f(r.R?.band)}${r.R?`<br><small class="mute">${esc(r.R.raw)}/${esc(r.R.of)}</small>`:''}</td><td class="n">${f(r.W)}</td><td class="n">${f(r.S)}</td><td class="n"><b>${f(r.O)}</b></td><td class="n">${esc(r.hints)}</td><td style="min-width:13em">${checkChips(r,O)}</td></tr>`}).join('')}</tbody></table></div>${origPanel(rows,O)}`:'<div class="panel">No results yet. When students press <b>Send results</b> they appear here, or paste the result codes they send you below.</div>'}
+  ${rows.map(r=>{const k=r.name+'|'+r.at;return `<tr class="${k===tSel?'sel':''}"><td><button class="btn sm" data-tsel="${esc(k)}" style="border:0;padding:4px 0;text-align:left">${esc(r.name||'No name')}</button><br><span class="mute" style="font-size:13px">${r.mode==='exam'?'Exam':'Practice'} · ${r.min?KS.reduce((a,k)=>a+(+r.min[k]||0),0)+' min':''} · ${r.src==='online'?'online':'code'}</span></td><td>${esc(r.cls)}</td><td style="white-space:nowrap">${esc(dt(r.at))}</td><td class="n">${f(r.L?.band)}${r.L?`<br><small class="mute">${esc(r.L.raw)}/${esc(r.L.of)}</small>`:''}</td><td class="n">${f(r.R?.band)}${r.R?`<br><small class="mute">${esc(r.R.raw)}/${esc(r.R.of)}</small>`:''}</td><td class="n">${bandCell(eff(r).W)}</td><td class="n">${bandCell(eff(r).Sp)}</td><td class="n"><b>${f(eff(r).O)}</b></td><td class="n">${esc(r.hints)}</td><td style="min-width:13em">${checkChips(r,O)}</td></tr>`}).join('')}</tbody></table></div>${origPanel(rows,O)}`:'<div class="panel">No results yet. When students press <b>Send results</b> they appear here, or paste the result codes they send you below.</div>'}
   ${sel?`<div class="panel" style="margin-top:18px" id="stuDetail"><h2 style="font-size:22px">${esc(sel.name)}</h2><b style="display:block;margin-top:10px">Listening</b>${gridHTML(LQ,sel.ans,sel.hint)}<b style="display:block;margin-top:6px">Reading</b>${gridHTML(RQ,sel.ans,sel.hint)}
+   ${markPanel(sel)}
    ${studentOrig(sel,O)}
-   <details style="margin-top:10px"><summary class="btn sm">Speaking answers</summary><div class="trans" style="margin-top:8px">${[...SP.p1.map((q,i)=>[q,sel.sp?.p1?.[i]]),[SP.p2.title,sel.sp?.p2],...SP.p3.map((q,i)=>[q,sel.sp?.p3?.[i]])].map(([q,a])=>`<p><b>${esc(q)}</b><br>${esc(a||'—')}</p>`).join('')}</div></details></div>`:''}
+   <details style="margin-top:10px"><summary class="btn sm">Speaking answers</summary><div class="trans" style="margin-top:8px">${[...SP.p1.map((q,i)=>[q,sel.sp?.p1?.[i]]),[SP.p2.title,sel.sp?.p2],...SP.p3.map((q,i)=>[q,sel.sp?.p3?.[i]])].map(([q,a])=>`<p><b>${esc(q)}</b><br>${esc(a||'—')}</p>`).join('')}${sel.rec&&Object.keys(sel.rec).length?`<p class="mute" style="font-size:14px">${Object.keys(sel.rec).length} voice recordings (${mmss(Object.values(sel.rec).reduce((a,b)=>a+(+b||0),0))}) are in your Google Drive. Open them from the Recordings column of your sheet.</p>`:''}</div></details></div>`:''}
   <div class="panel" style="margin-top:22px"><h2 style="font-size:20px;margin-bottom:6px">Add result codes</h2><p class="mute" style="font-size:15px;margin:0 0 10px">Paste one or more codes that start with IELTS1: — they stay saved in this browser.</p>
   <textarea id="paste" style="min-height:90px;font-size:13px" placeholder="IELTS1:…"></textarea><div class="row" style="margin-top:10px"><button class="btn pri" data-addcodes>Add to table</button>${S.pasted.length?'<button class="btn" data-clearcodes>Remove pasted codes</button>':''}</div></div></div>`;
 }
@@ -702,7 +709,7 @@ function render(){
   app.innerHTML=v==='L'?vListen():v==='R'?vRead():v==='W'?vWrite():v==='S'?vSpeak():v==='results'?vResults():v==='teacher'?vTeacher():vStart();
   nav();
 }
-function go(v){S.view=v;save();render();window.scrollTo({top:0})}
+function go(v){if(recNow)recStop();S.view=v;save();render();window.scrollTo({top:0})}
 
 /* ================= AUDIO ================= */
 function tapeLine(i){
@@ -774,10 +781,12 @@ async function aiSpeak(){
 /* ================= SUBMIT ================= */
 async function send(){
   if(!S.name.trim()){toast('Add your name on the Start page first.');go('start');return}
+  if(recNow)await recStop();
   const sub=buildSub(),msg=$('#sendMsg');
   if(CFG.inbox){
-    msg.textContent='Sending…';
-    try{await fetch(CFG.inbox,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...sub,code:enc(sub)})});S.sent=true;save();msg.textContent='Sent to your teacher. You can also copy your result code as a backup.';return}catch(e){}
+    const ids=Object.keys(REC);msg.textContent=ids.length?'Sending your answers and '+ids.length+' recording'+(ids.length>1?'s':'')+'… Keep this page open.':'Sending…';
+    try{const audio={};for(const id of ids){const r=REC[id];audio[id]={b64:await blobB64(r.blob),mime:r.mime,sec:r.sec,q:qTextOf(id)}}
+      await fetch(CFG.inbox,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...sub,code:enc(sub),audio})});S.sent=true;save();msg.textContent='Sent to your teacher. You can also copy your result code as a backup.';return}catch(e){}
   }
   if(CAP.db&&CAP.user){
     msg.textContent='Sending…';
@@ -791,11 +800,120 @@ function showCode(sub){
   navigator.clipboard?.writeText(code).then(()=>toast('Result code copied. Paste it in a message to your teacher.'),()=>{box.select();toast('Select the code and copy it.')});
 }
 
-function finishFlow(k){
-  if(k==='L')stopAudio();save();
+async function finishFlow(k){
+  if(k==='L')stopAudio();if(k==='S')await recStop();save();
   const nx=nextOf(k);go(nx);
   if(nx==='results'&&ON.every(x=>S.done[x.k])&&!S.sent&&S.name.trim()&&(CFG.inbox||CAP.db))send();
 }
+/* ================= VOICE RECORDING (speaking) ================= */
+const REC={};let recNow=null;
+const recOK=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
+const RMAX=id=>id.startsWith('p1')?45:id==='sp-p2'?150:90;
+const qTextOf=id=>id.startsWith('p1-')?SP.p1[+id.slice(3)]:id.startsWith('p3-')?SP.p3[+id.slice(3)]:'Part 2: '+SP.p2.title;
+const rerenderS=()=>{if(S.view!=='S')return;const y=window.scrollY;render();window.scrollTo({top:y})};
+function recBtn(id){
+  if(!recOK()||S.done.S)return REC[id]?`<audio controls src="${REC[id].url}" preload="none"></audio>`:'';
+  const r=REC[id],on=recNow&&recNow.id===id;
+  return `<button class="btn sm rec" data-rec="${id}" aria-pressed="${on}"><i class="dot"></i>${on?`Stop <span class="rt" id="rt-${id}">0:00</span>&nbsp;/ ${mmss(RMAX(id))}`:(r?'Record again':'Record answer')}</button>${r&&!on?`<audio controls src="${r.url}" preload="none"></audio>`:''}${!r&&S.rec&&S.rec[id]&&!on?'<span class="mute" style="font-size:13px">Recording lost when the page was reloaded. Record again.</span>':''}`;
+}
+async function recStart(id){
+  if(recNow)recStop();
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
+  catch(e){toast('The microphone is not available here. Type your answer instead.',5000);return}
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
+  let mr;try{mr=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:32000}:{})}catch(e){mr=new MediaRecorder(stream)}
+  const st={id,mr,stream,chunks:[],t0:Date.now(),mime:mr.mimeType||mime||'audio/webm'};st.closed=new Promise(r=>st.close=r);
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)st.chunks.push(e.data)};
+  mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(st.chunks,{type:st.mime}),sec=Math.max(1,Math.round((Date.now()-st.t0)/1000));
+    if(REC[id]&&REC[id].url)URL.revokeObjectURL(REC[id].url);REC[id]={blob,url:URL.createObjectURL(blob),sec,mime:st.mime};S.rec=S.rec||{};S.rec[id]=sec;save();st.close();rerenderS()};
+  mr.start(1000);
+  if(SRC){try{const sr=new SRC();sr.lang='en-GB';sr.continuous=true;sr.interimResults=true;
+    sr.onresult=ev=>{let fin='',int='';for(let i=ev.resultIndex;i<ev.results.length;i++){const t=ev.results[i][0].transcript;if(ev.results[i].isFinal)fin+=t;else int+=t}
+      if(fin.trim()){const el=document.getElementById(id);if(el){el.value=(el.value?el.value.trimEnd()+' ':'')+fin.trim();el.dispatchEvent(new Event('input',{bubbles:true}))}}
+      const l=$('#live');if(l)l.textContent=int};
+    sr.onerror=()=>{};sr.onend=()=>{if(recNow===st&&st.srOn){try{sr.start()}catch(e){}}};
+    st.sr=sr;st.srOn=true;sr.start()}catch(e){}}
+  st.iv=setInterval(()=>{const s=Math.round((Date.now()-st.t0)/1000),el=document.getElementById('rt-'+id);if(el)el.textContent=mmss(s);if(s>=RMAX(id)){recStop();toast('Time for this answer is up.')}},500);
+  recNow=st;rerenderS();
+}
+function recStop(){
+  const st=recNow;if(!st)return Promise.resolve();recNow=null;clearInterval(st.iv);st.srOn=false;
+  try{st.sr&&st.sr.stop()}catch(e){}
+  try{if(st.mr.state!=='inactive')st.mr.stop();else st.stream.getTracks().forEach(t=>t.stop())}catch(e){}
+  const l=$('#live');if(l)l.textContent='';rerenderS();
+  return Promise.race([st.closed,new Promise(r=>setTimeout(r,3000))]);
+}
+const blobB64=b=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]||'');f.onerror=rej;f.readAsDataURL(b)});
+
+/* ================= TEACHER MARKING (Claude) ================= */
+const mkey=r=>r.name+'|'+r.at;
+function eff(r){
+  const m=(S.marks||{})[mkey(r)]||{},ai=m.ai||{},t=m.t||{},has=v=>v!=null&&v!=='';
+  const pick=(tv,av,rv)=>has(tv)?{v:+tv,src:'teacher'}:(av!=null&&!isNaN(+av)?{v:+av,src:'AI'}:(has(rv)?{v:+rv,src:'student'}:{v:null,src:''}));
+  const w1=pick(t.w1,ai.w1&&ai.w1.band,r.wb&&r.wb.w1),w2=pick(t.w2,ai.w2&&ai.w2.band,r.wb&&r.wb.w2);
+  const on=k=>!r.min||+r.min[k]>0;
+  let W={v:null,src:''};if(on('W')){if(w1.v!=null&&w2.v!=null)W={v:roundI((w1.v+2*w2.v)/3),src:[w1.src,w2.src].includes('teacher')?'teacher':(w1.src===w2.src?w1.src:'AI')};else if(has(r.W))W={v:+r.W,src:'student'}}
+  const Sp=on('S')?pick(t.S,ai.sp&&ai.sp.band,r.S):{v:null,src:''};
+  const L=r.L&&r.L.band,R=r.R&&r.R.band;
+  const O=(on('L')&&on('R')&&on('W')&&on('S')&&L!=null&&R!=null&&W.v!=null&&Sp.v!=null)?roundI((+L+ +R+W.v+Sp.v)/4):(has(r.O)?+r.O:null);
+  return {w1,w2,W,Sp,O};
+}
+const bandCell=x=>x.v==null?'—':Number(x.v).toFixed(1)+(x.src==='AI'?'<br><small class="mute">AI</small>':x.src==='student'?'<br><small class="mute">self</small>':'');
+let markBusy=false;
+async function aiMark(key,quiet){
+  if(!CAP.sample)return false;
+  const r=allRows().find(x=>mkey(x)===key);if(!r)return false;
+  S.marks=S.marks||{};const m=S.marks[key]=S.marks[key]||{};m.ai={wait:true};if(!quiet)rerenderT();
+  const sp=r.sp||{},qa=[...SP.p1.map((q,i)=>[q,sp.p1&&sp.p1[i]]),['Part 2 cue card: '+SP.p2.title+' (should say: '+SP.p2.bul.join('; ')+'; '+SP.p2.end+')',sp.p2],...SP.p3.map((q,i)=>[q,sp.p3&&sp.p3[i]])];
+  const on=k=>!r.min||+r.min[k]>0;
+  const prompt=`You are an experienced IELTS examiner helping a secondary-school teacher mark a practice test. Use the official public IELTS band descriptors. Be realistic and strict; do not inflate. Bands use 0.5 steps.
+
+WRITING TASK 1 ${on('W')?'':'(not part of this test: return null)'}
+Task: ${WT[0].prompt}
+Chart data (percentage of commuters cycling to work, 2005 then 2025): ${W_DATA.map(([c,a,b])=>c+' '+a+'% to '+b+'%').join('; ')}.
+<task1_answer words="${words(r.w&&r.w.w1)}">
+${(r.w&&r.w.w1)||''}
+</task1_answer>
+
+WRITING TASK 2 ${on('W')?'':'(not part of this test: return null)'}
+Task: ${WT[1].prompt}
+<task2_answer words="${words(r.w&&r.w.w2)}">
+${(r.w&&r.w.w2)||''}
+</task2_answer>
+Under-length answers (Task 1 under 150 words, Task 2 under 250) lose marks in Task Achievement / Task Response.
+
+SPEAKING ${on('S')?'':'(not part of this test: return null)'}
+These are the student's spoken answers, turned into text by automatic speech recognition or typed by the student. Ignore punctuation and obvious recognition errors. Pronunciation cannot be judged from text: leave it out and give the speaking band from Fluency and Coherence (judge from length, development and linking), Lexical Resource and Grammatical Range and Accuracy.
+${qa.map(([q,a],i)=>`<answer n="${i+1}" question="${String(q).replace(/"/g,"'")}">\n${a||'(no answer)'}\n</answer>`).join('\n')}
+
+Return null for any part that is missing, empty or under 20 words. Notes must be one or two short sentences in simple English, telling the student the single most useful thing to improve.
+Return ONLY JSON: {"w1":{"TA":n,"CC":n,"LR":n,"GRA":n,"band":n,"note":"..."}|null,"w2":{"TR":n,"CC":n,"LR":n,"GRA":n,"band":n,"note":"..."}|null,"sp":{"FC":n,"LR":n,"GRA":n,"band":n,"note":"..."}|null}`;
+  try{const res=await askJSON(prompt);if(!res||typeof res!=='object')throw 0;m.ai=res;save();if(!quiet)rerenderT();return true}
+  catch(e){m.ai={err:e&&e.code==='rate_limited'?'Too many requests just now. Try again in a minute.':e&&e.code==='not_granted'?'AI marking is turned off for this page.':'Marking failed. Try again.'};save();if(!quiet)rerenderT();return false}
+}
+const rerenderT=()=>{if(S.view!=='teacher')return;const y=window.scrollY;render();window.scrollTo({top:y})};
+async function aiMarkAll(){
+  if(markBusy||!CAP.sample)return;markBusy=true;
+  const todo=allRows().filter(r=>{const a=((S.marks||{})[mkey(r)]||{}).ai;return !a||a.err});
+  if(!todo.length){toast('Everyone is already marked.');markBusy=false;return}
+  let n=0;for(const r of todo){n++;toast('Marking '+n+' of '+todo.length+': '+(r.name||'No name')+'…',60000);const ok=await aiMark(mkey(r),true);rerenderT();if(!ok&&((S.marks[mkey(r)]||{}).ai||{}).err&&/Too many|turned off/.test(S.marks[mkey(r)].ai.err))break}
+  markBusy=false;toast('Marking finished. Check each band before you share it.',5000);rerenderT();
+}
+function markPanel(r){
+  const key=mkey(r),m=(S.marks||{})[key]||{},ai=m.ai||{},t=m.t||{},e=eff(r);
+  const opts=v=>{let o='<option value="">AI / not set</option>';for(let b=3;b<=9;b+=.5)o+=`<option ${String(v)===String(b)?'selected':''}>${b}</option>`;return o};
+  const crit=x=>x?Object.entries(x).filter(([k])=>!['band','note'].includes(k)).map(([k,v])=>`${esc(k)} ${esc(v)}`).join(' · '):'';
+  const row=(lab,a,f,tv)=>`<div class="mk"><div><b>${lab}</b>${a&&a.band!=null?`<span class="chip lo">AI ${esc(a.band)}</span><div class="mute" style="font-size:13px">${crit(a)}</div>${a.note?`<div style="font-size:14px">${esc(a.note)}</div>`:''}`:`<div class="mute" style="font-size:14px">${ai.wait?'Marking…':'Not marked yet'}</div>`}</div>
+    <label class="field" style="min-width:9em"><span style="font-size:13px" class="mute">Your band</span><select data-tmark="${esc(key)}~~${f}">${opts(tv)}</select></label></div>`;
+  return `<div class="panel" style="margin-top:14px;background:var(--bg)"><div class="row" style="justify-content:space-between"><h3 style="font-size:19px">Marking</h3><button class="btn sm pri need-sample" data-aimark="${esc(key)}" ${ai.wait?'disabled':''}>${ai.band!=null||ai.w1||ai.w2||ai.sp?'Mark again with Claude':'Mark with Claude'}</button></div>
+  ${ai.err?`<p style="color:var(--bad);margin:6px 0">${esc(ai.err)}</p>`:''}
+  ${(!r.min||+r.min.W>0)?row('Writing Task 1',ai.w1,'w1',t.w1)+row('Writing Task 2',ai.w2,'w2',t.w2):''}
+  ${(!r.min||+r.min.S>0)?row('Speaking',ai.sp,'S',t.S)+`<p class="mute" style="font-size:13px;margin:4px 0 0">Claude marks speaking from the transcript, so pronunciation is not included. Listen to the recordings (the link is in the Recordings column of your Google Sheet) and adjust the band if needed.</p>`:''}
+  <p style="margin:10px 0 0">Writing <b>${e.W.v==null?'—':e.W.v.toFixed(1)}</b> · Speaking <b>${e.Sp.v==null?'—':e.Sp.v.toFixed(1)}</b> · Overall <b>${e.O==null?'—':e.O.toFixed(1)}</b></p></div>`;
+}
+
 /* ================= EVENTS ================= */
 const app=$('#app');
 document.addEventListener('click',e=>{
@@ -812,6 +930,9 @@ document.addEventListener('click',e=>{
   if(d.ai){aiWrite(d.ai);return}
   if('ais' in d){aiSpeak();return}
   if(d.say){say(d.say);return}
+  if(d.rec){if(recNow&&recNow.id===d.rec){recStop()}else recStart(d.rec);return}
+  if(d.aimark){aiMark(d.aimark);return}
+  if('aimarkall' in d){aiMarkAll();return}
   if(d.mic){const dd=CAP.dict;if(!dd)return;if(dictTarget===d.mic&&b.getAttribute('aria-pressed')==='true'){dd.stop().catch(()=>{});return}
     dictTarget=d.mic;dd.start().catch(err=>{if(err?.code==='not_granted'){document.body.classList.remove('has-dict');toast('Microphone not allowed. You can type your answers instead.')}});return}
   if(d.mini){const n=+d.mini;clearInterval(mini?.iv);mini={left:n,iv:setInterval(()=>{mini.left--;const el=$('#miniT');if(el)el.textContent=mmss(Math.max(0,mini.left));if(mini.left<=0){clearInterval(mini.iv);toast(n===60?'Preparation time is over. Start speaking now.':'Two minutes are up. Stop speaking.');mini=null}},1000)};$('#miniT').textContent=mmss(n);if(n===120)say('Please begin speaking now.');return}
@@ -827,7 +948,7 @@ document.addEventListener('click',e=>{
   if(d.tsel){tSel=tSel===d.tsel?null:d.tsel;render();if(tSel)$('#stuDetail')?.scrollIntoView({block:'start',behavior:'smooth'});return}
   if('addcodes' in d){const lines=$('#paste').value.split(/\s+/).map(dec).filter(Boolean);if(!lines.length){toast('No valid codes found. Codes start with IELTS1:');return}S.pasted=[...S.pasted,...lines];save();render();toast(lines.length+' result'+(lines.length>1?'s':'')+' added.');return}
   if('clearcodes' in d){S.pasted=[];save();render();return}
-  if('csv' in d){const rows=allRows(),f=x=>x==null?'':x;const csv=[['Name','Class','Date','Mode','Listening raw','Listening','Reading raw','Reading','Writing','Speaking','Overall','Hints'].join('\t'),...rows.map(r=>[r.name,r.cls,new Date(r.at).toLocaleString(),r.mode,r.L?.raw,r.L?.band,r.R?.raw,r.R?.band,f(r.W),f(r.S),f(r.O),r.hints].map(x=>String(x??'').replace(/\s+/g,' ')).join('\t'))].join('\n');
+  if('csv' in d){const rows=allRows(),f=x=>x==null?'':x;const csv=[['Name','Class','Date','Mode','Listening raw','Listening','Reading raw','Reading','Writing','Speaking','Overall','Hints'].join('\t'),...rows.map(r=>{const e=eff(r);return [r.name,r.cls,new Date(r.at).toLocaleString(),r.mode,r.L?.raw,r.L?.band,r.R?.raw,r.R?.band,f(e.W.v),f(e.Sp.v),f(e.O),r.hints].map(x=>String(x??'').replace(/\s+/g,' ')).join('\t')})].join('\n');
     navigator.clipboard?.writeText(csv).then(()=>toast('Copied. Paste into Excel or Google Sheets.'),()=>toast('Copy was blocked by the browser.'));return}
 });
 app.addEventListener('input',e=>{
@@ -850,6 +971,7 @@ app.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
   if(d.q&&t.type==='radio'){if(S.done[d.q[0]])return;S.ans[d.q]=t.value;save()}
   if(d.q&&t.tagName==='SELECT'){S.ans[d.q]=t.value;save()}
+  if(d.tmark){const [key,f]=d.tmark.split('~~');S.marks[key]=S.marks[key]||{};S.marks[key].t=S.marks[key].t||{};S.marks[key].t[f]=t.value;save();rerenderT();return}
   if(d.band){const v=t.value;if(d.band==='sself')S.sself=v;else S.wself[d.band.replace('wself-','')]=v;save();if(S.view==='results'){const y=window.scrollY;render();window.scrollTo({top:y})}}
 });
 

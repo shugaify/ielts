@@ -1,5 +1,6 @@
 /**
  * IELTS Mock Test - results inbox for Google Sheets
+ * Prepared and programmed by Dr. Othman Mohammed Al-Shuqaifi
  *
  * Setup (about 3 minutes):
  * 1. Create a new Google Sheet, e.g. "IELTS results".
@@ -10,31 +11,36 @@
  *    Deploy, approve the permissions, and copy the Web app URL (ends in /exec).
  * 4. In the IELTS Mock Test page, open Teacher > Test settings and paste the URL
  *    into "Results inbox link", then download the student test file.
+ *
  * Each finished test adds one row to the "Results" tab.
- * The last column holds the student's result code: paste it into the Teacher tab
- * to see their answers question by question, essays and speaking answers.
+ * Speaking recordings are saved in Google Drive, in the folder "IELTS speaking recordings",
+ * one folder per student, linked from the "Recordings" column.
+ * The "Result code" column can be pasted into the Teacher tab to see every answer
+ * and to mark Writing and Speaking with Claude.
  */
 const SHEET_NAME = 'Results';
+const FOLDER_NAME = 'IELTS speaking recordings';
 const HEAD = ['Received', 'Name', 'Class', 'Mode', 'Minutes (L/R/W/S)',
   'Listening raw', 'Listening band', 'Reading raw', 'Reading band',
   'Writing band', 'Speaking band', 'Overall', 'Hints used',
   'Teacher link', 'Pasted chars (T1/T2)', 'Left test (times / seconds)',
-  'Task 1 words', 'Task 2 words', 'Task 1 text', 'Task 2 text', 'Result code'];
+  'Task 1 words', 'Task 2 words', 'Task 1 text', 'Task 2 text', 'Result code',
+  'Speaking answers (transcript)', 'Recordings'];
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  lock.waitLock(30000);
   try {
     const d = JSON.parse(e.postData.contents);
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
-    if (sh.getLastRow() === 0) {
-      sh.appendRow(HEAD);
+    if (sh.getLastRow() === 0 || sh.getLastColumn() < HEAD.length) {
+      sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
       sh.setFrozenRows(1);
-      sh.getRange(1, 1, 1, HEAD.length).setFontWeight('bold');
     }
     const w = d.w || {};
     const m = d.min || {};
+    const recLink = saveRecordings(d);
     sh.appendRow([
       new Date(), safe(d.name), safe(d.cls), safe(d.mode),
       [m.L, m.R, m.W, m.S].join('/'),
@@ -44,7 +50,8 @@ function doPost(e) {
       d.set ? (d.set.signed ? 'yes' : 'NO') : '',
       d.integ ? (d.integ.w1 ? d.integ.w1.pasted : 0) + ' / ' + (d.integ.w2 ? d.integ.w2.pasted : 0) : '',
       d.integ ? d.integ.away + ' / ' + d.integ.awayS : '',
-      count(w.w1), count(w.w2), safe(w.w1), safe(w.w2), safe(d.code)
+      count(w.w1), count(w.w2), safe(w.w1), safe(w.w2), safe(d.code),
+      safe(speakingText(d.sp)), recLink
     ]);
     return ContentService.createTextOutput('ok');
   } finally {
@@ -52,8 +59,54 @@ function doPost(e) {
   }
 }
 
+// Saves each recording as an audio file; returns a link to the student's folder ('' if none).
+function saveRecordings(d) {
+  const audio = d.audio || {};
+  const keys = Object.keys(audio);
+  if (!keys.length) return '';
+  const root = folderNamed(DriveApp.getRootFolder(), FOLDER_NAME);
+  const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH.mm');
+  const folder = root.createFolder(String(d.name || 'No name').slice(0, 60) + ' - ' + String(d.cls || '').slice(0, 20) + ' - ' + stamp);
+  const order = ['p1-0', 'p1-1', 'p1-2', 'p1-3', 'sp-p2', 'p3-0', 'p3-1', 'p3-2'];
+  keys.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const lines = [];
+  keys.forEach((k, i) => {
+    const a = audio[k];
+    if (!a || !a.b64) return;
+    const mime = String(a.mime || 'audio/webm').split(';')[0];
+    const ext = mime.indexOf('mp4') >= 0 ? 'm4a' : mime.indexOf('ogg') >= 0 ? 'ogg' : 'webm';
+    const label = k === 'sp-p2' ? 'Part 2' : (k.indexOf('p1') === 0 ? 'Part 1 Q' : 'Part 3 Q') + (Number(k.split('-')[1]) + 1);
+    const name = (i + 1) + ' - ' + label + '.' + ext;
+    folder.createFile(Utilities.newBlob(Utilities.base64Decode(a.b64), mime, name));
+    lines.push(name + ' (' + (a.sec || '?') + ' s): ' + (a.q || ''));
+  });
+  folder.createFile('Questions.txt', lines.join('\n'), MimeType.PLAIN_TEXT);
+  return folder.getUrl();
+}
+
+function folderNamed(parent, name) {
+  const it = parent.getFoldersByName(name);
+  return it.hasNext() ? it.next() : parent.createFolder(name);
+}
+
+function speakingText(sp) {
+  if (!sp) return '';
+  const out = [];
+  (sp.p1 || []).forEach((a, i) => { if (a) out.push('P1 Q' + (i + 1) + ': ' + a); });
+  if (sp.p2) out.push('P2: ' + sp.p2);
+  (sp.p3 || []).forEach((a, i) => { if (a) out.push('P3 Q' + (i + 1) + ': ' + a); });
+  return out.join('\n');
+}
+
 function doGet() {
   return ContentService.createTextOutput('IELTS results inbox is running.');
+}
+
+// Run once from the editor to approve Drive access before students submit.
+function checkSetup() {
+  folderNamed(DriveApp.getRootFolder(), FOLDER_NAME);
+  SpreadsheetApp.getActiveSpreadsheet().getName();
+  Logger.log('Ready: recordings will be saved in Drive > ' + FOLDER_NAME);
 }
 
 // Stop text that starts with = + - @ from being read as a formula; cap cell size.
