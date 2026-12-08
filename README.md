@@ -8,37 +8,28 @@ Everything is in one HTML file. It runs in any modern browser with no server and
 
 | File | What it is |
 |---|---|
-| `index.html` | The full test, including the **Teacher** tab (test settings, class results, plagiarism check). |
-| `student-test-full-length.html` | Student copy: full-length timing, practice mode, no Teacher tab. Send it to students directly. |
+| `index.html` | The student test. It has no Teacher tab. |
 | `ielts-results-inbox.gs` | Google Apps Script that collects finished tests in a Google Sheet (optional). |
+
+The teacher tools (test settings, class results, plagiarism check) are kept out of this public repository. The teacher uses a separate `teacher.html` file or the private Claude page.
 
 ## Use it on GitHub Pages
 
 1. In this repository, open **Settings → Pages**.
 2. Under **Source**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, then **Save**.
-3. After a minute the test is live at `https://<your-username>.github.io/<repository-name>/`.
+3. After a minute the test is live at `https://shugaify.github.io/ielts/`.
 
-### Set the test time with the link
+## Test links
 
-Add an ending to the link to set minutes per section (`l` Listening, `r` Reading, `w` Writing, `s` Speaking; `0` leaves a section out):
-
-- `#t-l15-r30-w60-s14`: practice mode, full length
-- `#exam-l10-r20-w40-s0`: exam mode, 70 minutes, no Speaking
-- add `-np` at the end to block copy and paste, for example `#exam-l15-r30-w60-s14-np`
-
-The Teacher tab builds this ending for you, and can also download a student file with the settings built in.
+The teacher makes test links in **Teacher → Test settings**: minutes per section, practice or exam mode, and whether pasting is blocked. Each link carries a check code, so if a student edits the link to change the time or mode, the test refuses to open. A student who opens the page without a teacher link gets the default practice test, and their result is marked "Not opened with your test link" in the teacher's table.
 
 ## Collecting answers
 
-- **Result codes (works everywhere):** students press **Copy result code** on the Results page and send it to the teacher, who pastes it into the Teacher tab.
-- **Google Sheets (automatic):** follow the steps at the top of `ielts-results-inbox.gs`, then paste the web-app link into **Teacher → Test settings → Results inbox link**.
-
-## What students' reports include
-
-Answers to every question, hints used, both essays, speaking answers, how much of each essay was typed or pasted, and how often the student left the test window. The plagiarism check in the Teacher tab compares essays with each other, with the hint model answers, and with any source text the teacher pastes.
+- **Result codes (work everywhere):** students press **Copy result code** on the Results page and send it to the teacher, who pastes it into the Teacher tab.
+- **Google Sheets (automatic):** follow the steps at the top of `ielts-results-inbox.gs`. The inbox link must be built into `index.html`, or into a student file downloaded from the Teacher tab.
 
 ## Notes
 
 - Listening audio uses the browser's built-in English voice.
-- AI writing feedback, Claude voices and dictation only work when the page is opened as a Claude artifact by a signed-in user. Elsewhere, students and teachers enter Writing and Speaking bands by hand.
-- The practice charts and texts are written for this test; the chart data is invented.
+- AI writing feedback, Claude voices and dictation work only inside Claude. Elsewhere, Writing and Speaking bands are entered by hand.
+- The chart data in Writing Task 1 is invented for practice.
