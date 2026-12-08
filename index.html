@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IELTS Mock Test</title>
+<meta name="claude:search" content="An interactive IELTS Academic mock test for students with Listening, Reading, Writing and Speaking sections. Students answer timed questions, ask for step-by-step hints, hear the listening audio, and get band scores with a full answer review. The teacher sets the time for each section, downloads a test file for students, and sees a class table of results with a plagiarism check that highlights text shared between essays. Looks like a printed exam paper with a red header and yellow highlighter hints.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, calm and exam-serious
+   IDEA the printed IELTS question paper and answer sheet, marked with a yellow highlighter
+   PICTURE the working test itself: passage beside numbered answer boxes, audio as a tape of lines
+   COLOUR white paper, black ink, exam red header band, highlighter yellow for hints
+   TYPE Libre Franklin for the paper, Source Serif 4 for reading passages
+   LAYOUT red band on top; reading splits passage | questions above 900px, stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--ink:light-dark(#151515,#f0f0f2);--mute:light-dark(#5b5b66,#a9a9b4);--line:light-dark(#dedee5,#2e2e36);--panel:light-dark(#f5f5f7,#1b1b20);--red:light-dark(#c8102e,#ff5c70);--redd:#a50d26;--hl:#ffe14d;--hlink:#2a2200;--ok:light-dark(#0b7a3e,#4fd88c);--bad:light-dark(#c8102e,#ff6b7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.mute{color:var(--mute)}
+.need-sample,.need-dict,.need-tts{display:none!important}
+body.has-sample .need-sample,body.has-dict .need-dict{display:inline-flex!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--redd);color:#fff}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px max(4vw,16px)}
+.brand{font-weight:800;font-size:19px;letter-spacing:-.01em;white-space:nowrap}
+.brand small{font-weight:500;opacity:.8;margin-left:6px;font-size:14px}
+.nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+.nav button{background:transparent;border:0;color:#fff;padding:9px 12px;border-radius:8px;min-height:40px;font-weight:500;opacity:.85}
+.nav button:hover{background:rgba(255,255,255,.12);opacity:1}
+.nav button[aria-current=true]{background:#fff;color:var(--redd);opacity:1;font-weight:600}
+.nav button .d{font-size:12px;margin-left:4px}
+.clock{font-variant-numeric:tabular-nums;font-weight:800;font-size:20px;white-space:nowrap;padding:4px 12px;border:2px solid rgba(255,255,255,.5);border-radius:8px}
+.clock.low{background:#fff;color:var(--redd)}
+.nav button{flex:none}
+@media(max-width:860px){.top .wrap{gap:6px 12px;padding-block:8px}.nav{order:3;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.nav button{min-height:38px;padding:6px 10px}.brand{margin-right:auto}.clock{font-size:17px}}
+@media(max-width:400px){.brand small{display:none}.pill{display:none}}
+.pill{font-size:13px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.16);white-space:nowrap}
+</style>
+<header class="top"><div class="wrap">
+  <div class="brand">IELTS Mock<small>Academic</small></div>
+  <nav class="nav" id="nav" aria-label="Sections"></nav>
+  <span class="pill" id="modePill">Practice</span>
+  <span class="clock" id="clock" hidden>--:--</span>
+</div></header>
+
+<style>
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);font-weight:600}
+.btn:hover{background:var(--panel)}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px;border-width:1.5px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.hint{border-color:#c9a800;background:color-mix(in srgb,var(--hl) 30%,var(--bg))}
+.field{display:grid;gap:4px}
+.field label{font-weight:600;font-size:14px}
+input[type=text],select,textarea{font-size:16px;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);width:100%}
+input[type=text]:focus,select:focus,textarea:focus{border-color:var(--ink);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--hl) 70%,transparent)}
+textarea{min-height:120px;resize:vertical;line-height:1.6}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,26px)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;z-index:50;max-width:min(92vw,520px);font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.secHead{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.secHead h1{font-size:clamp(30px,4vw,44px)}
+.instr{border-left:4px solid var(--red);padding:4px 0 4px 14px;margin:14px 0;font-weight:500}
+</style>
+<main id="app" class="band"><div class="wrap"><h1>IELTS Mock Test</h1><p class="mute">Loading the test paper…</p></div></main>
+<div id="toast" class="toast" hidden role="status"></div>
+
+<style>
+/* start screen */
+.start{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;align-items:start}
+.start h1{font-size:clamp(34px,5vw,52px);margin-bottom:10px}
+.sheet{border:2px solid var(--ink);border-radius:4px;background:var(--bg)}
+.sheet .sh{background:var(--red);color:#fff;padding:10px 16px;font-weight:600;display:flex;justify-content:space-between;gap:10px}
+.sec{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:16px;border-top:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;width:100%}
+.sec:hover{background:var(--panel)}
+.sec b{font-size:20px}
+.sec .num{font-size:34px;font-weight:800;color:var(--red);width:1.3em;text-align:center}
+.sec .meta{grid-column:2;font-size:14px;color:var(--mute)}
+.sec .st{grid-row:1/3;grid-column:3;font-size:14px;font-weight:600;white-space:nowrap}
+.boxes{display:flex;flex-wrap:wrap;gap:3px;grid-column:2;margin-top:4px}
+.boxes i{width:14px;height:14px;border:1.5px solid var(--line);border-radius:2px}
+.boxes i.f{background:var(--ink);border-color:var(--ink)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode{border:2px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;display:grid;gap:4px;background:var(--bg);text-align:left}
+.mode[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.mode b{font-size:17px}
+.mode span{font-size:14px;color:var(--mute)}
+@media(max-width:820px){.start{grid-template-columns:1fr}}
+@media(max-width:440px){.modes{grid-template-columns:1fr}}
+</style>
+
+<style>
+/* questions */
+.q{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:6px 10px;padding:14px 0;border-bottom:1px solid var(--line)}
+.q .n{font-weight:800;font-size:15px;width:2em;height:2em;display:grid;place-items:center;border:2px solid var(--ink);border-radius:4px}
+.q.ok .n{background:var(--ok);border-color:var(--ok);color:#fff}
+.q.no .n{background:var(--bad);border-color:var(--bad);color:#fff}
+.q .p{font-weight:500}
+.q .gap{display:inline-block;width:min(220px,100%);margin:2px 4px;padding:6px 10px}
+.opts{display:grid;gap:6px;margin-top:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;cursor:pointer;min-height:44px}
+.opt:hover{border-color:var(--ink)}
+.opt input{margin-top:4px;accent-color:var(--red);width:18px;height:18px;flex:none}
+.opt.out{opacity:.4;text-decoration:line-through;pointer-events:none}
+.tf{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tf .opt{min-height:40px;align-items:center}
+.hints{grid-column:2;display:grid;gap:6px}
+.hbox{background:color-mix(in srgb,var(--hl) 55%,var(--bg));color:light-dark(var(--hlink),#fff6c2);border-radius:6px;padding:8px 12px;font-size:15px}
+:root[data-theme=dark] .hbox{color:#fff6c2}
+.hbox b{font-weight:700}
+.hbox q{font-family:"Source Serif 4",Georgia,serif;font-style:italic}
+.hrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.why{grid-column:2;font-size:14px;color:var(--mute)}
+.why b{color:var(--ink)}
+.locked .q input,.locked .q select,.locked .q textarea{pointer-events:none;opacity:.7}
+</style>
+
+<style>
+/* listening */
+.player{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 20px;align-items:center;background:var(--ink);color:var(--bg);border-radius:16px;padding:18px 20px;margin:10px 0 6px}
+.play{width:64px;height:64px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center}
+.play svg{width:26px;height:26px}
+.play:disabled{opacity:.4}
+.tape{display:flex;gap:3px;align-items:end;height:44px}
+.tape i{flex:1;background:color-mix(in srgb,var(--bg) 30%,transparent);border-radius:2px;transition:background .3s}
+.tape i.on{background:var(--hl)}
+.tape i.done{background:color-mix(in srgb,var(--bg) 80%,transparent)}
+.plmeta{grid-column:2;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;opacity:.85}
+.parts{display:grid;gap:30px}
+.part h2{font-size:24px;margin:10px 0 2px}
+.form{border:2px solid var(--ink);border-radius:4px;padding:6px 16px;margin-top:10px}
+.form .q{border-bottom:1px dashed var(--line)}
+.trans{font-family:"Source Serif 4",Georgia,serif;font-size:16px}
+.trans p{margin:6px 0}
+.trans b{font-family:"Libre Franklin",sans-serif;font-size:13px;color:var(--mute);margin-right:6px}
+</style>
+
+<style>
+/* reading */
+.split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+.passage{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto;border:2px solid var(--ink);border-radius:4px;padding:20px 24px;background:var(--bg)}
+.passage h2{font-family:"Source Serif 4",Georgia,serif;font-size:28px;margin-bottom:12px}
+.passage p{font-family:"Source Serif 4",Georgia,serif;font-size:17px;line-height:1.65;margin:0 0 14px;padding:4px 6px;border-radius:4px;transition:background .4s}
+.passage p .L{font-family:"Libre Franklin",sans-serif;font-weight:800;color:var(--red);margin-right:8px}
+.passage p.lit{background:color-mix(in srgb,var(--hl) 60%,transparent)}
+:root[data-theme=dark] .passage p.lit{color:#fff}
+.ptabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.ptabs button{min-height:40px;padding:6px 14px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);font-weight:600}
+.ptabs button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.headlist{border:1.5px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;font-size:15px}
+.headlist div{display:grid;grid-template-columns:2.4em 1fr}
+@media(max-width:900px){.split{grid-template-columns:1fr}.passage{position:static;max-height:none}}
+</style>
+
+<style>
+/* writing + speaking */
+.task{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;align-items:start;margin-bottom:34px}
+.prompt{border:2px solid var(--ink);border-radius:4px;padding:18px 20px}
+.prompt h3{font-size:20px;margin-bottom:8px}
+.bars{display:grid;gap:10px;margin-top:14px}
+.bars .city{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
+.bars .bb{display:grid;gap:3px}
+.bars .b{height:14px;border-radius:0 3px 3px 0;position:relative}
+.bars .b span{position:absolute;left:calc(100% + 6px);top:-3px;font-size:13px;font-weight:600;white-space:nowrap}
+.bars .y1{background:var(--mute)}
+.bars .y2{background:var(--red)}
+.legend{display:flex;gap:16px;font-size:13px;margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.wc{display:flex;justify-content:space-between;font-size:14px;margin-top:6px;gap:10px;flex-wrap:wrap}
+.wc b.short{color:var(--bad)}
+.fb{margin-top:12px;border:2px solid var(--ok);border-radius:12px;padding:14px 16px}
+.fb .crit{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px;margin:8px 0}
+.fb .crit div{background:var(--panel);border-radius:8px;padding:8px 10px;font-size:13px}
+.fb .crit b{display:block;font-size:22px}
+.fb ul{margin:6px 0;padding-left:20px}
+.cue{background:var(--bg);border:2px solid var(--ink);border-radius:6px;padding:20px 22px;box-shadow:8px 8px 0 var(--red);transform:rotate(-.6deg)}
+.cue h3{font-size:22px;margin-bottom:10px}
+.cue ul{margin:6px 0 10px;padding-left:22px}
+.sq{padding:14px 0;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.sq .qt{font-weight:600;font-size:17px}
+.timer{font-variant-numeric:tabular-nums;font-weight:800;font-size:32px}
+.mic[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.live{font-size:14px;color:var(--mute);font-style:italic;min-height:1.2em}
+@media(max-width:860px){.task{grid-template-columns:1fr}}
+</style>
+
+<style>
+/* results + teacher */
+.score{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:2px solid var(--ink);border-radius:4px;margin:16px 0 24px}
+.score div{padding:14px 16px;border-left:1px solid var(--line)}
+.score div:first-child{border-left:0}
+.score b{display:block;font-size:clamp(34px,5vw,52px);font-weight:800;line-height:1;margin:4px 0}
+.score .ov{background:var(--red);color:#fff}
+.score small{font-size:13px}
+.grid{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.grid span{width:30px;height:30px;display:grid;place-items:center;font-size:12px;font-weight:700;border-radius:4px;color:#fff;background:var(--bad)}
+.grid span.ok{background:var(--ok)}
+.grid span.e{background:var(--line);color:var(--mute)}
+.grid span.h{box-shadow:inset 0 -5px 0 var(--hl)}
+.tgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.tgrid .tot{border-left:2px solid var(--line);padding-left:12px}
+.mins{display:flex;align-items:center;gap:6px}
+.mins input{font-size:20px;font-weight:700;width:100%;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);font-variant-numeric:tabular-nums}
+.mins span{font-size:14px;color:var(--mute)}
+@media(max-width:640px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.tgrid .tot{border-left:0;padding-left:0;grid-column:1/-1}}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;margin:2px 0;line-height:1.35}
+.chip.hi{background:var(--bad);color:#fff}
+.chip.mid{background:var(--hl);color:#2a2200}
+.chip.lo{background:var(--panel);border:1px solid var(--line)}
+.chip.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pair{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;min-height:44px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.pair:hover,.pair.on{border-color:var(--ink)}
+.sbs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.essay{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:6px;max-height:420px;overflow:auto}
+mark{background:var(--hl);color:#2a2200;border-radius:2px}
+@media(max-width:760px){.sbs{grid-template-columns:1fr}}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.sel{background:var(--panel)}
+@media(max-width:700px){.score{grid-template-columns:repeat(2,minmax(0,1fr))}.score .ov{grid-column:1/-1;order:-1}.score div{border-left:0;border-top:1px solid var(--line)}}
+</style>
+
+<script id="cfg" type="application/json">{}</script>
+<script>
+{
+/* ================= DATA ================= */
+const VO={R:'airy',C:'rounded',G:'buttery',M:'airy',T:'glassy'};
+const WHO={R:'Librarian',C:'Daniel',G:'Guide',M:'Maya',T:'Tom'};
+const LP=[
+{id:'P1',title:'Part 1',topic:'Joining a library',instr:'Complete the form. Write ONE WORD AND/OR A NUMBER for each answer.',form:'Riverside Community Library — Membership form',
+lines:[['R','Good morning, Riverside Community Library. How can I help you?'],['C',"Hi. I've just moved to the area and I'd like to join the library, please."],['R',"Of course. I'll fill in the form for you. Can I start with your name?"],['C',"Yes, it's Daniel Hartley."],['R','Could you spell your surname for me?'],['C','Sure. H, A, R, T, L, E, Y.'],['R',"Thank you. And what's your address?"],['C',"It's 42 Mill Road. Oh, sorry, no. Mill Road was my old address. The new one is 42 Mill Lane."],['R','42 Mill Lane. Got it. Now, we offer two types of membership. Standard membership is free, and premium membership costs a small annual fee.'],['C','How much is premium?'],['R','It used to be fifteen pounds a year, but the council has just reduced it to twelve.'],['C','And what do I get for that?'],['R','Standard members can borrow up to eight books at a time. Premium members can borrow twenty, and they can also book our study rooms, which are very popular with students.'],['C',"That sounds useful. I'll take premium, then."],['R',"Great. To complete your registration, I'll need to see proof of your address. We used to accept bank statements, but now we ask for a utility bill, such as gas or electricity."],['C','No problem. When can I collect my card?'],['R',"Normally it would be ready on Wednesday, but we're closed that day for staff training, so please come in on Thursday."],['C',"Thursday's fine. Thanks very much."]],
+qs:[
+{t:'gap',p:'Surname: ___',a:['hartley'],loc:[3,5],h:'Names are spelled out letter by letter. Write down each letter as you hear it.'},
+{t:'gap',p:'Address: 42 ___ Lane',a:['mill'],loc:[7],h:'Speakers often correct themselves. Listen for "sorry" or "no".'},
+{t:'gap',p:'Premium membership: £___ per year',a:['12','twelve'],loc:[10],h:'Two prices are mentioned. Which one is true now?'},
+{t:'gap',p:'Premium members can book the ___ rooms',a:['study'],loc:[12],h:'Listen for what premium members get in addition to more books.'},
+{t:'gap',p:'Proof of address: a utility ___',a:['bill'],loc:[14],h:'One kind of document is no longer accepted. Do not write that one.'},
+{t:'gap',p:'Collect card on: ___',a:['thursday'],loc:[16],h:'Watch for a day that changes because of a problem.'}]},
+{id:'P2',title:'Part 2',topic:'A nature reserve tour',instr:'Choose the correct letter, A, B or C.',
+lines:[['G',"Welcome to Greenway Nature Reserve. Before you set off, I'd like to tell you a little about the site and how to get the most from your visit."],['G',"Many people assume that the reserve was once farmland, and in fact there were a few sheep here in the nineteenth century. But the lakes you'll see today were created when a gravel quarry closed in 1978 and the pits slowly filled with water."],['G',"We're best known for our birds. A lot of visitors arrive at dawn hoping to see the herons, but you'll actually have more luck in the late evening, when they come to feed in the shallow water."],['G','Our café in the visitor centre is open every day of the week, including Mondays, and takes both cash and cards. Everything on the menu is made with produce from farms within twenty miles of here.'],['G',"Now, a few rules. Dogs are welcome as long as they're on a lead, and you're welcome to feed the swans with the special grain we sell in the shop. What we do ask is that you stay on the marked paths at all times, because several species nest on the ground and are very easily disturbed."],['G',"Finally, some news. We're building a new bird hide on the north shore. It was supposed to open this spring, but flooding delayed the work, so it should now be ready in the summer."]],
+qs:[
+{t:'mcq',p:'The lakes at the reserve were created by',o:['an old farm','a former quarry','a military site'],a:'B',loc:[1],h:'The speaker first mentions what many people believe. Is that belief correct?'},
+{t:'mcq',p:'The best time to see herons is',o:['at dawn','at midday','in the late evening'],a:'C',loc:[2],h:'"A lot of visitors…" usually introduces the wrong idea. Wait for "but".'},
+{t:'mcq',p:'The café',o:['sells food from local farms','is closed on Mondays','only accepts card payments'],a:'A',loc:[3],h:'Each option is mentioned. Check which one matches exactly.'},
+{t:'mcq',p:'Visitors must not',o:['leave the marked paths','bring dogs','feed the swans'],a:'A',loc:[4],h:'Listen for "What we do ask…". Things that are "welcome" are allowed.'},
+{t:'mcq',p:'The new bird hide will open in',o:['spring','summer','autumn'],a:'B',loc:[5],h:'A plan changed. Listen for the new time after "delayed".'}]},
+{id:'P3',title:'Part 3',topic:'Planning a student project',instr:'Complete the sentences. Write NO MORE THAN TWO WORDS for each answer.',
+lines:[['T',"So, Maya, we need to decide who we're going to survey for our cycling project. I thought we could just ask other students."],['M','That would be easy, but almost every group does that. I think office workers would be more interesting. They commute at peak times, so they\'d have stronger opinions about traffic.'],['T',"Good point. Let's go with office workers. Did you show Dr Lewis our questionnaire?"],['M','Yes. She liked the topic, but she said thirty questions is far too many. She wants us to cut the number of questions to about twelve.'],['T','Fair enough. What about presenting the results? I was going to use a bar chart.'],['M','Dr Lewis suggested something more visual. If we ask people for their routes, we could show them on a map.'],['T','A map would look great. And when does the draft need to be in?'],['M','The final report is due at the end of the month, but she wants a draft by Friday.']],
+qs:[
+{t:'gap',p:'The students will survey ___.',a:['office workers'],loc:[1,2],h:'Tom suggests one group first, but they agree on a different one.'},
+{t:'gap',p:'Dr Lewis wants them to reduce the number of ___.',a:['questions'],loc:[3],h:'"Reduce" may be said with a different verb, like "cut".'},
+{t:'gap',p:'The results will be presented on a ___.',a:['map'],loc:[5],h:'Tom\'s first idea is replaced by the tutor\'s suggestion.'},
+{t:'gap',p:'The draft must be submitted by ___.',a:['friday'],loc:[7],h:'Two deadlines are mentioned: one for the final report and one for the draft.'}]}];
+
+const HEADS=['An early investigation of memory loss','Two competing explanations','Forgetting as a useful function','Why students prefer cramming','Spreading study sessions over time','The benefits of testing yourself','How sleep affects memory','Differences between human and animal memory'];
+const ROM=['i','ii','iii','iv','v','vi','vii','viii'];
+const RP=[
+{id:'A',title:'The Secret Life of City Bees',paras:[
+['A','For most of the twentieth century, cities were seen as hostile places for bees. Concrete, traffic and a lack of wild flowers seemed to leave little room for pollinators. Yet over the last two decades, researchers in Europe and North America have found something unexpected: in many cases, bee populations in urban areas are more diverse than those in the surrounding countryside.'],
+['B',"The explanation lies partly in what has happened to farmland. Modern agriculture tends to favour vast fields of a single crop, which flower for only a few weeks each year. Once the bloom is over, bees face a 'food desert' that may last for months. Gardens, parks and even road verges, by contrast, contain hundreds of plant species that flower at different times, giving insects a steadier supply of nectar from early spring until late autumn. Pesticide use is also generally lower in residential gardens than on commercial farms, although this varies considerably between countries."],
+['C',"A study carried out in Bristol in 2019 counted 52 species of bee in the city's allotments — small plots of land rented by residents to grow vegetables — compared with 38 species on nearby farms. The lead researcher cautioned against reading too much into a single figure. 'Cities are not a paradise,' she noted, 'but they can be a refuge if they are managed well.'"],
+['D','Not all bees benefit equally. Species that nest in the ground need bare, undisturbed soil, which is scarce where lawns are mown frequently and surfaces are paved. Honeybees, meanwhile, have become fashionable among city dwellers, and rooftop hives now appear on hotels, offices and museums. Some ecologists worry that this trend may be counterproductive: a single honeybee colony can contain 50,000 workers, which compete with wild bees for the same limited flowers.'],
+['E','Local authorities are beginning to respond. Several cities have reduced how often they cut grass in parks, allowing wild flowers to seed, and some have replaced ornamental bedding plants with native species. In Utrecht, the roofs of more than 300 bus shelters have been covered with sedum plants, creating small stepping-stones of habitat across the city. Such measures are cheap compared with many environmental schemes, and early monitoring suggests they can increase insect numbers within two or three years.']],
+groups:[
+{instr:'Do the following statements agree with the information in the passage? Choose TRUE, FALSE or NOT GIVEN.',qs:[
+{t:'tf',p:'Researchers expected to find more bee species in cities than in the countryside.',a:'FALSE',loc:'A',h:'Find a word in paragraph A that shows how the researchers felt about the result.'},
+{t:'tf',p:'Farm crops usually provide food for bees for only a short period each year.',a:'TRUE',loc:'B',h:'"Short period" may be paraphrased as a number of weeks.'},
+{t:'tf',p:'Gardeners in Europe use fewer pesticides than gardeners in North America.',a:'NOT GIVEN',loc:'B',h:'Does the passage compare these two places on this point, or only gardens and farms?'},
+{t:'tf',p:'The Bristol researcher believes the results prove that cities are ideal for bees.',a:'FALSE',loc:'C',h:'Look at her exact words. Does she say cities are perfect?'},
+{t:'tf',p:'Rooftop hives on hotels produce more honey than hives in the countryside.',a:'NOT GIVEN',loc:'D',h:'Rooftop hives are mentioned. Is honey production ever discussed?'}]},
+{instr:'Complete the sentences. Choose ONE WORD ONLY from the passage for each answer.',qs:[
+{t:'gap',p:'Bees that nest in the ground need soil that is bare and ___.',a:['undisturbed'],loc:'D',h:'Look for the paragraph about different types of bees.'},
+{t:'gap',p:'A large honeybee colony competes with wild bees for ___.',a:['flowers','limited flowers'],loc:'D',h:'What do all bees need to feed on?'},
+{t:'gap',p:'Some cities now cut the grass in ___ less often.',a:['parks'],loc:'E',h:'Find "reduced how often".'},
+{t:'gap',p:'In Utrecht, sedum plants cover the roofs of bus ___.',a:['shelters'],loc:'E',h:'Search for the city name, then read the same sentence.'},
+{t:'gap',p:'These measures are ___ compared with many other environmental schemes.',a:['cheap'],loc:'E',h:'Look for a word about cost near the end.'}]}]},
+{id:'B',title:'Why We Forget',paras:[
+['A',"In 1885 the German psychologist Hermann Ebbinghaus published the results of an unusual experiment. Using himself as the only subject, he memorised lists of meaningless syllables such as 'DAX' and 'BOK', then tested how many he could recall after intervals ranging from twenty minutes to a month. The pattern he found, now known as the forgetting curve, showed that most forgetting happens very quickly: within a day he had lost more than half of what he had learned, after which the decline slowed considerably."],
+['B',"For much of the following century, forgetting was regarded simply as a failure, a sign that memories had faded like ink in sunlight. This 'decay' theory was intuitive but difficult to test, because time never passes without other things happening. A rival explanation, interference theory, proposed that memories are not lost but crowded out: new learning makes old information harder to reach, and old habits get in the way of new ones."],
+['C','More recent research has turned the question around. Rather than asking why the brain fails to keep everything, some neuroscientists now ask why it would want to. A memory system that stored every detail would be slow and cluttered, making it harder to generalise from experience. Studies in mice have identified active biological processes that weaken unused connections between neurons, suggesting that forgetting is, at least in part, something the brain does deliberately.'],
+['D',"This does not mean that forgetting is always helpful. For students facing examinations, the forgetting curve is a practical problem. Fortunately, the same research offers solutions. Ebbinghaus himself noticed that relearning a list took less time than learning it originally, and that reviews spaced out over several days were far more effective than a single long session. This 'spacing effect' is one of the most reliable findings in psychology, yet surveys suggest that most students still prefer to cram the night before a test."],
+['E','A second technique, known as retrieval practice, involves testing oneself rather than simply rereading notes. In one well-known experiment, students who took practice tests remembered around 50 per cent more a week later than those who spent the same time studying the material again. Psychologists believe that the effort of recalling information strengthens the route to it, much as walking a path repeatedly keeps it clear of weeds.']],
+groups:[
+{instr:'Choose the correct heading for each paragraph from the list of headings below.',heads:true,qs:[
+{t:'head',p:'Paragraph A',a:'i',loc:'A',h:'Paragraph A describes one person\'s study and its date.'},
+{t:'head',p:'Paragraph B',a:'ii',loc:'B',h:'How many theories are named in paragraph B?'},
+{t:'head',p:'Paragraph C',a:'iii',loc:'C',h:'Does paragraph C present forgetting as a problem or as something with a purpose?'},
+{t:'head',p:'Paragraph D',a:'v',loc:'D',h:'Cramming is mentioned only in the last sentence. What is the main idea?'},
+{t:'head',p:'Paragraph E',a:'vi',loc:'E',h:'"Retrieval practice" means testing yourself.'}]},
+{instr:'Choose the correct letter, A, B, C or D.',qs:[
+{t:'mcq',p:'What did Ebbinghaus discover about forgetting?',o:['It happens at a steady rate.','It stops completely after a month.','It is fastest soon after learning.','It depends on the type of syllable.'],a:'C',loc:'A',h:'Find "the forgetting curve" and read what follows the colon.'},
+{t:'mcq',p:'Decay theory was difficult to test because',o:['time always passes alongside other events.','few scientists supported it.','memories cannot be measured.','Ebbinghaus disagreed with it.'],a:'A',loc:'B',h:'Look for the word "because" in paragraph B.'},
+{t:'mcq',p:'The studies on mice suggest that',o:['mice forget more quickly than humans.','forgetting is caused by illness.','cluttered memories make animals slower.','the brain may weaken some connections on purpose.'],a:'D',loc:'C',h:'"Deliberately" in the passage is a synonym you need.'}]},
+{instr:'Complete the summary. Choose ONE WORD OR A NUMBER from the passage.',qs:[
+{t:'gap',p:'Ebbinghaus found that ___ a list took less time than learning it originally.',a:['relearning'],loc:'D',h:'The word begins with a prefix meaning "again".'},
+{t:'gap',p:'Students who took practice tests remembered about ___ per cent more after a week.',a:['50','fifty'],loc:'E',h:'Find the experiment with practice tests.'}]}]}];
+
+const W_DATA=[['Amsterdam',38,45],['Copenhagen',36,49],['Beijing',25,11],['Berlin',12,19],['London',3,7]];
+const WT=[
+{id:'w1',title:'Writing Task 1',min:150,mins:20,prompt:'The chart below shows the percentage of commuters who cycled to work in five cities in 2005 and 2025. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.',
+hints:['Plan four paragraphs: (1) paraphrase the question, (2) an overview of the two or three biggest trends, (3) details about the cities that grew, (4) details about the city that fell. Do not give your opinion.','Useful language: "rose from 36% to 49%", "almost doubled", "fell sharply to just 11%", "by contrast", "the highest proportion was in…", "remained the lowest".','A model overview: "Overall, cycling became more popular in four of the five cities, with Copenhagen overtaking Amsterdam, while Beijing was the only city to see a decline."']},
+{id:'w2',title:'Writing Task 2',min:250,mins:40,prompt:'Some people believe that university education should be free for all students. Others think that students should pay for their own studies. Discuss both views and give your own opinion.',
+hints:['Plan: Introduction (paraphrase + your opinion), Body 1 (why it should be free + example), Body 2 (why students should pay + example), Conclusion (summarise and restate your view). Aim for about 270 words.','Useful language: "Proponents of free education argue that…", "On the other hand, critics point out that…", "A case in point is…", "In my view, the benefits of… outweigh…".','A model introduction: "Whether higher education should be funded by the state or by students themselves is a widely debated question. While both sides have valid arguments, I believe that university should be free, at least for students from low-income families."']}];
+
+const SP={
+p1:['Let\'s talk about where you live. Do you live in a house or an apartment?','What do you like most about your neighbourhood?','How often do you use public transport? Why?','Do you prefer studying in the morning or in the evening?'],
+p2:{title:'Describe a place in your city that you enjoy visiting.',bul:['where it is','how often you go there','what you do there'],end:'and explain why you enjoy visiting it.'},
+p3:['Why do people like spending time in public parks?','How have cities in your country changed in the last twenty years?','Should governments spend more money on public spaces or on housing? Why?'],
+hints:{p1:'Answer in 2–3 sentences: give a direct answer, a reason, and a small example. "Actually, I live in… The thing I like most is… For example…"',p2:'Use your minute to write 4–5 keywords, one per bullet point. Speak in the past and present: "I first went there when…", "Nowadays I usually…". Finish with your feelings: "What I love about it is…"',p3:'These are abstract questions. Give a general idea, a reason, then compare: "I think the main reason is… This is because… Compared with the past…" Use phrases like "On the one hand… on the other hand…".'}};
+
+const DEF={L:15,R:30,W:60,S:14};
+const CFG={mode:'',min:{...DEF},inbox:'',student:false};
+try{const c=JSON.parse(document.getElementById('cfg').textContent||'{}');if(c.min)for(const k in DEF)if(Number.isFinite(+c.min[k]))CFG.min[k]=Math.max(0,Math.min(240,Math.round(+c.min[k])));if(c.mode==='exam')CFG.mode='exam';if(typeof c.inbox==='string'&&/^https:\/\//.test(c.inbox))CFG.inbox=c.inbox;if(c.student)CFG.student=true;if(c.nopaste)CFG.nopaste=true}catch(e){}
+{const h=location.hash;if(h==='#exam')CFG.mode='exam';const m=h.match(/^#(exam|t)((?:-[lrws]\d{1,3})+)(-np)?$/);if(m){if(m[1]==='exam')CFG.mode='exam';if(m[3])CFG.nopaste=true;m[2].split('-').filter(Boolean).forEach(x=>{CFG.min[x[0].toUpperCase()]=Math.min(240,+x.slice(1))})}}
+if(Object.values(CFG.min).every(v=>!v))Object.assign(CFG.min,DEF);
+const SECS=[{k:'L',name:'Listening'},{k:'R',name:'Reading'},{k:'W',name:'Writing'},{k:'S',name:'Speaking'}].map(x=>({...x,mins:CFG.min[x.k]}));
+const ON=SECS.filter(x=>x.mins>0);
+const ALL4=ON.length===4;
+const nextOf=k=>{const i=ON.findIndex(x=>x.k===k);return ON[i+1]?.k||'results'};
+const CFGKEY=JSON.stringify([CFG.min,CFG.mode]);
+const INTEG0=()=>({w1:{typed:0,pasted:0,pastes:0,big:0},w2:{typed:0,pasted:0,pastes:0,big:0},sp:{pasted:0,pastes:0},away:0,awayS:0});
+
+/* number questions */
+const LQ=[],RQ=[];
+LP.forEach(pt=>pt.qs.forEach(q=>{q.n=LQ.length+1;q.k='L'+q.n;q.part=pt;LQ.push(q)}));
+RP.forEach(ps=>ps.groups.forEach(g=>g.qs.forEach(q=>{q.n=RQ.length+1;q.k='R'+q.n;q.ps=ps;RQ.push(q)})));
+const QMAP={};[...LQ,...RQ].forEach(q=>QMAP[q.k]=q);
+
+/* ================= STATE ================= */
+const KEY=CFG.student?'ieltsMockStudent1':'ieltsMock1';
+const fresh=()=>({v:1,name:'',cls:'',mode:CFG.mode==='exam'?'exam':'practice',cfgKey:CFGKEY,view:'start',started:false,ans:{},hint:{},tl:{L:CFG.min.L*60,R:CFG.min.R*60,W:CFG.min.W*60,S:CFG.min.S*60},done:{},played:{},rp:'A',w:{w1:'',w2:''},wfb:{},wself:{},s:{p1:['','','',''],notes:'',p2:'',p3:['','','']},sfb:null,sself:'',sent:false,pasted:[],integ:INTEG0(),srcText:''});
+let S=fresh();
+try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.v===1)S=Object.assign(fresh(),o)}}catch(e){}
+if(window.claude?.hot?.data?.v===1)S=Object.assign(fresh(),window.claude.hot.data);
+if(CFG.mode==='exam')S.mode='exam';
+const examLocked=CFG.mode==='exam';
+if(S.cfgKey!==CFGKEY){for(const k in DEF){if(!S.done[k])S.tl[k]=CFG.min[k]*60;delete S['warned'+k]}S.cfgKey=CFGKEY}
+if(S.view&&SECS.some(x=>x.k===S.view)&&!CFG.min[S.view])S.view='start';
+S.tset=S.tset||{min:{...CFG.min},mode:CFG.mode,inbox:CFG.inbox,nopaste:!!CFG.nopaste};
+S.integ=S.integ||INTEG0();S.srcText=S.srcText||'';
+let saveT=0;
+const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},300)};
+try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
+
+/* ================= HELPERS ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').toLowerCase().replace(/[£$,.!?"'’]/g,'').replace(/\s+/g,' ').trim().replace(/^(the|a|an) /,'');
+const words=s=>(String(s||'').trim().match(/\S+/g)||[]).length;
+const mmss=t=>{const a=Math.abs(t);return (t<0?'-':'')+Math.floor(a/60)+':'+String(a%60).padStart(2,'0')};
+const toast=(m,ms=3200)=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,ms)};
+const practice=()=>S.mode==='practice';
+const correct=q=>{const v=S.ans[q.k];if(v==null||v==='')return false;return q.t==='gap'?q.a.some(x=>norm(x)===norm(v)):v===q.a};
+const optsOf=q=>q.t==='mcq'?q.o.map((_,i)=>'ABCD'[i]):q.t==='tf'?['TRUE','FALSE','NOT GIVEN']:ROM;
+const elim=q=>{const lv=S.hint[q.k]||0;if(lv<3||q.t==='gap')return[];return optsOf(q).filter(x=>x!==q.a).slice(0,q.t==='head'?4:1)};
+const ansText=q=>q.t==='gap'?q.a[0]:q.t==='mcq'?q.a+' — '+q.o['ABCD'.indexOf(q.a)]:q.t==='head'?q.a+' — '+HEADS[ROM.indexOf(q.a)]:q.a;
+const LBANDS=[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,2]];
+const RBANDS=[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,2]];
+const band=(raw,tot,tbl)=>{const s=Math.round(raw/tot*40);return tbl.find(([m])=>s>=m)[1]};
+const roundI=x=>{const f=x-Math.floor(x);return Math.floor(x)+(f<.25?0:f<.75?.5:1)};
+const hintTotal=()=>Object.values(S.hint).reduce((a,b)=>a+(+b||0),0);
+
+/* ================= CAPABILITIES ================= */
+const CAP={};
+const use=n=>{try{return window.claude?.use?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
+use('tts').then(t=>{CAP.tts=t;if(t){try{t.onLine(({line})=>tapeLine(line))}catch(e){}}});
+use('sample').then(s=>{CAP.sample=s;if(s)document.body.classList.add('has-sample')});
+use('dictation').then(d=>{CAP.dict=d;if(!d)return;document.body.classList.add('has-dict');try{
+  d.onPartial(({text})=>{const l=$('#live');if(l)l.textContent=text});
+  d.onFinal(({text})=>{if(!dictTarget)return;const ta=document.getElementById(dictTarget);if(!ta)return;ta.value=(ta.value?ta.value.trimEnd()+' ':'')+text;ta.dispatchEvent(new Event('input',{bubbles:true}));const l=$('#live');if(l)l.textContent=''});
+  d.onState(({state})=>{document.querySelectorAll('.mic').forEach(b=>b.setAttribute('aria-pressed',state==='listening'&&b.dataset.t===dictTarget?'true':'false'))});
+}catch(e){}});
+use('user').then(u=>{CAP.user=u});
+use('db').then(d=>{CAP.db=d;if(S.view==='teacher')teacherSub()});
+
+/* ================= NAV / CLOCK ================= */
+function nav(){
+  const items=[...ON.map(s=>[s.k,s.name]),['results','Results'],...(CFG.student?[]:[['teacher','Teacher']])];
+  $('#nav').innerHTML=`<button data-go="start" aria-current="${S.view==='start'}">Start</button>`+items.map(([k,n])=>`<button data-go="${k}" aria-current="${S.view===k}">${n}${S.done[k]?'<span class="d">✓</span>':''}</button>`).join('');
+  $('#modePill').textContent=practice()?'Practice · hints on':'Exam · no hints';
+  const c=$('#clock'),sec=SECS.find(s=>s.k===S.view);
+  c.hidden=!sec;if(sec){c.textContent=mmss(S.tl[sec.k]);c.classList.toggle('low',S.tl[sec.k]<120)}
+}
+setInterval(()=>{
+  const k=S.view;if(!SECS.some(s=>s.k===k)||S.done[k]||!S.started)return;
+  if(S.tl[k]>0){S.tl[k]--;save()}
+  const c=$('#clock');if(c){c.textContent=mmss(S.tl[k]);c.classList.toggle('low',S.tl[k]<120)}
+  if(S.tl[k]===0&&!S['warned'+k]){S['warned'+k]=1;
+    if(!practice()){S.done[k]=true;toast('Time is up. This section is now closed.',5000);finishFlow(k)}
+    else toast('Time is up. In practice mode you can keep working.',5000)}
+},1000);
+
+/* ================= QUESTION RENDER ================= */
+function qHTML(q){
+  const v=S.ans[q.k]??'',lv=S.hint[q.k]||0,out=elim(q),rev=S.done[q.k[0]];
+  let body='';
+  if(q.t==='gap'){const inp=`<input type="text" class="gap" id="in-${q.k}" data-q="${q.k}" value="${esc(v)}" autocomplete="off" spellcheck="false" aria-label="Answer ${q.n}">`;
+    body=`<div class="p">${esc(q.p).replace('___',inp)}</div>`}
+  else if(q.t==='mcq'){body=`<div class="p">${esc(q.p)}</div><div class="opts">${q.o.map((o,i)=>{const L='ABCD'[i];return `<label class="opt${out.includes(L)?' out':''}"><input type="radio" name="${q.k}" data-q="${q.k}" value="${L}" ${v===L?'checked':''}><span><b>${L}</b>&nbsp; ${esc(o)}</span></label>`}).join('')}</div>`}
+  else if(q.t==='tf'){body=`<div class="p">${esc(q.p)}</div><div class="tf">${['TRUE','FALSE','NOT GIVEN'].map(o=>`<label class="opt${out.includes(o)?' out':''}"><input type="radio" name="${q.k}" data-q="${q.k}" value="${o}" ${v===o?'checked':''}><span>${o}</span></label>`).join('')}</div>`}
+  else if(q.t==='head'){body=`<div class="p row"><span>${esc(q.p)}</span><select data-q="${q.k}" id="in-${q.k}" style="width:auto;min-width:9em" aria-label="Heading for ${esc(q.p)}"><option value="">Choose…</option>${ROM.map(r=>`<option value="${r}" ${v===r?'selected':''} ${out.includes(r)?'disabled':''}>${r}${out.includes(r)?' ✕':''}</option>`).join('')}</select></div>`}
+  let hints='';
+  if(lv>=1)hints+=`<div class="hbox"><b>Hint 1 · Strategy.</b> ${esc(q.h)}</div>`;
+  if(lv>=2){if(q.k[0]==='L'){hints+=`<div class="hbox"><b>Hint 2 · Where it is.</b> ${q.loc.map(i=>`<q>${esc(q.part.lines[i][1])}</q>`).join(' ')}</div>`}
+    else hints+=`<div class="hbox"><b>Hint 2 · Where it is.</b> The answer is in paragraph ${q.loc}. It is highlighted in the passage.</div>`}
+  if(lv>=3){if(q.t==='gap'){const a=q.a[0],ws=a.split(' ');hints+=`<div class="hbox"><b>Hint 3 · Almost there.</b> ${ws.length>1?ws.length+' words, starting with '+ws.map(w=>'"'+w[0].toUpperCase()+'"').join(' and '):'Starts with "'+a[0].toUpperCase()+'" and has '+a.length+(/^\d+$/.test(a)?' digits':' letters')}.</div>`}
+    else hints+=`<div class="hbox"><b>Hint 3 · Almost there.</b> ${out.length>1?out.length+' wrong options are':'One wrong option is'} now crossed out.</div>`}
+  const canHint=practice()&&!rev;
+  const hb=canHint&&lv<3?`<div class="hrow"><button class="btn sm hint" data-hint="${q.k}">${lv?'Next hint ('+(lv+1)+'/3)':'Hint'}</button></div>`:'';
+  const why=rev?`<div class="why">${correct(q)?'<b>Correct.</b>':'<b>Answer:</b> '+esc(ansText(q))+(v?' · you wrote '+esc(v):' · not answered')}${lv?' · '+lv+' hint'+(lv>1?'s':'')+' used':''}</div>`:'';
+  return `<div class="q${rev?(correct(q)?' ok':' no'):''}" id="q-${q.k}"><span class="n">${q.n}</span><div>${body}</div>${(hints||hb)?`<div class="hints">${hints}${hb}</div>`:''}${why}</div>`;
+}
+function sectionFoot(k){
+  const next=nextOf(k),done=S.done[k];
+  return `<div class="row" style="margin-top:24px;justify-content:space-between">
+  <span class="mute">${done?'This section is finished. Correct answers are shown.':'Check your answers before you finish. Spelling counts.'}</span>
+  ${done?`<button class="btn pri" data-go="${next}">Continue</button>`:`<button class="btn pri" data-finish="${k}" data-next="${next}">Finish ${SECS.find(s=>s.k===k).name}</button>`}</div>`;
+}
+
+/* ================= VIEWS ================= */
+function vStart(){
+  const st=k=>S.done[k]?'Finished':(k==='L'||k==='R')?((k==='L'?LQ:RQ).filter(q=>S.ans[q.k]).length+' answered'):(k==='W'?(words(S.w.w1)+words(S.w.w2))+' words':S.s.p2?'In progress':'Not started');
+  const boxes=k=>{if(k==='L'||k==='R'){const qs=k==='L'?LQ:RQ;return `<div class="boxes">${qs.map(q=>`<i class="${S.ans[q.k]?'f':''}"></i>`).join('')}</div>`}return ''};
+  const meta={L:'3 parts · 15 questions · audio with 5 speakers',R:'2 passages · 20 questions · True/False/Not Given, headings, completion',W:'Task 1 chart report · Task 2 essay · AI band feedback where available',S:'Interview, cue card with timers, discussion · speak or type'};
+  return `<div class="wrap start">
+  <div>
+    <h1>IELTS Academic mock test</h1>
+    <p style="max-width:56ch">A shortened practice version of the real exam. Answer the questions, use hints when you are stuck, and get your band score with every answer explained. Scores are scaled to the official 40-mark band tables.</p>
+    <div class="panel" style="display:grid;gap:14px;margin-top:18px">
+      <div class="row" style="align-items:stretch">
+        <div class="field" style="flex:2 1 14em"><label for="nm">Your full name</label><input type="text" id="nm" value="${esc(S.name)}" autocomplete="name"></div>
+        <div class="field" style="flex:1 1 7em"><label for="cl">Class</label><input type="text" id="cl" value="${esc(S.cls)}"></div>
+      </div>
+      <div class="modes" role="group" aria-label="Test mode">
+        <button class="mode" data-mode="practice" aria-pressed="${practice()}" ${examLocked?'disabled':''}><b>Practice</b><span>Hints on, replay the audio, timer keeps running past zero.</span></button>
+        <button class="mode" data-mode="exam" aria-pressed="${!practice()}" ${examLocked?'disabled':''}><b>Exam</b><span>Like the real test: audio plays once, no hints, sections close when time ends.</span></button>
+      </div>
+      ${examLocked?'<p class="mute" style="margin:0;font-size:14px">Your teacher has set this test to exam mode.</p>':''}
+      <p style="margin:0;font-size:15px"><b>Total time: ${ON.reduce((a,x)=>a+x.mins,0)} minutes</b> · ${ON.map(x=>x.name+' '+x.mins).join(' · ')}</p>
+      <div class="row"><button class="btn pri" data-begin="${(ON.find(x=>!S.done[x.k])||ON[0]).k}">${S.started?'Continue the test':ALL4?'Start full test':'Start the test'}</button>${S.started?'<button class="btn" data-reset>Start a new attempt</button>':''}</div>
+    </div>
+  </div>
+  <div class="sheet" aria-label="Test sections">
+    <div class="sh"><span>Answer sheet</span><span>${esc(S.name||'Candidate')}</span></div>
+    ${ON.map((s,i)=>`<button class="sec" data-begin="${s.k}"><span class="num">${i+1}</span><b>${s.name}</b><span class="st">${st(s.k)}</span><span class="meta">${meta[s.k]} · ${s.mins} min</span>${boxes(s.k)}</button>`).join('')}
+    <button class="sec" data-go="results"><span class="num">★</span><b>Results</b><span class="st">${hintTotal()} hints used</span><span class="meta">Band scores, answer review, send to your teacher</span></button>
+  </div></div>`;
+}
+
+let playing=null,curLine=-1;
+function vListen(){
+  const done=S.done.L;
+  return `<div class="wrap ${done?'locked':''}"><div class="secHead"><div><h1>Listening</h1><p class="mute" style="margin:6px 0 0">Read the questions before you press play. ${practice()?'You can replay each part.':'Each recording plays once only.'}</p></div></div>
+  <div class="parts">${LP.map(pt=>{const canPlay=practice()||!S.played[pt.id];
+    return `<section class="part" id="part-${pt.id}"><h2>${pt.title} · ${pt.topic}</h2>
+    <div class="player"><button class="play" data-play="${pt.id}" aria-label="Play ${pt.title}" ${canPlay&&!done?'':'disabled'}>${playing===pt.id?'<svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" fill="currentColor"/><rect x="14" y="4" width="5" height="16" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>'}</button>
+    <div class="tape" id="tape-${pt.id}">${pt.lines.map((l,i)=>`<i style="height:${30+((l[1].length*7)%70)}%" class="${S.played[pt.id]?'done':''}"></i>`).join('')}</div>
+    <div class="plmeta"><span>${S.played[pt.id]?(practice()?'Played · press to listen again':'Played'):'Not played yet'}</span>${practice()?`<label><input type="checkbox" id="slow" ${S.slow?'checked':''}> Slower speech</label>`:''}</div></div>
+    <p class="instr">${esc(pt.instr)}</p>
+    ${pt.form?`<div class="form"><b style="display:block;padding:10px 0 2px">${esc(pt.form)}</b>${pt.qs.map(qHTML).join('')}</div>`:pt.qs.map(qHTML).join('')}
+    ${done||(practice()&&S.played[pt.id])?`<details style="margin-top:12px"><summary class="btn sm">Show transcript</summary><div class="trans panel" style="margin-top:8px">${pt.lines.map(l=>`<p><b>${WHO[l[0]]}</b>${esc(l[1])}</p>`).join('')}</div></details>`:''}
+    </section>`}).join('')}</div>
+  ${sectionFoot('L')}</div>`;
+}
+
+function vRead(){
+  const ps=RP.find(p=>p.id===S.rp)||RP[0],done=S.done.R;
+  const lit=new Set(RQ.filter(q=>q.ps===ps&&(S.hint[q.k]||0)>=2&&!done).map(q=>q.loc));
+  const first=ps.groups[0].qs[0].n,last=ps.groups.at(-1).qs.at(-1).n;
+  return `<div class="wrap ${done?'locked':''}"><div class="secHead"><div><h1>Reading</h1><p class="mute" style="margin:6px 0 0">Two passages, 20 questions. Spend about 15 minutes on each passage.</p></div>
+  <div class="ptabs">${RP.map((p,i)=>`<button data-rp="${p.id}" aria-current="${p.id===ps.id}">Passage ${i+1} · ${RQ.filter(q=>q.ps===p&&S.ans[q.k]).length}/10</button>`).join('')}</div></div>
+  <div class="split"><article class="passage" id="passage"><h2>${esc(ps.title)}</h2>${ps.paras.map(([L,t])=>`<p id="para-${L}" class="${lit.has(L)?'lit':''}"><span class="L">${L}</span>${esc(t)}</p>`).join('')}</article>
+  <div><h2 style="font-size:22px">Questions ${first}–${last}</h2>${ps.groups.map(g=>`<p class="instr">${esc(g.instr)}</p>${g.heads?`<div class="headlist"><b>List of headings</b>${HEADS.map((h,i)=>`<div><span>${ROM[i]}</span><span>${esc(h)}</span></div>`).join('')}</div>`:''}${g.qs.map(qHTML).join('')}`).join('')}
+  ${ps.id==='A'?`<div class="row" style="margin-top:18px"><button class="btn" data-rp="B">Go to passage 2</button></div>`:sectionFoot('R')}</div></div></div>`;
+}
+
+function chartHTML(){
+  return `<div class="bars" role="img" aria-label="Bar chart of cycling commuters by city">${W_DATA.map(([c,a,b])=>`<div class="city"><span>${c}</span><div class="bb"><div class="b y1" style="width:${a/55*100}%"><span>${a}%</span></div><div class="b y2" style="width:${b/55*100}%"><span>${b}%</span></div></div></div>`).join('')}</div>
+  <div class="legend"><span><i style="background:var(--mute)"></i>2005</span><span><i style="background:var(--red)"></i>2025</span></div>
+  <p class="mute" style="font-size:13px;margin:8px 0 0">Practice data, invented for this test.</p>`;
+}
+function fbHTML(f){
+  if(!f)return '';
+  if(f.err)return `<div class="fb" style="border-color:var(--bad)">${esc(f.err)}</div>`;
+  if(f.wait)return `<div class="fb">Reading your answer and marking it against the four IELTS criteria…</div>`;
+  const c=f.crit||{};
+  return `<div class="fb"><b>Estimated band ${esc(f.band)}</b><div class="crit">${Object.entries(c).map(([k,v])=>`<div>${esc(k)}<b>${esc(v)}</b></div>`).join('')}</div>
+  ${f.strengths?.length?`<b>What you did well</b><ul>${f.strengths.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:''}
+  ${f.improve?.length?`<b>How to get a higher band</b><ul>${f.improve.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:''}
+  ${f.rewrite?.original?`<b>One sentence, improved</b><p style="margin:4px 0"><s>${esc(f.rewrite.original)}</s><br>${esc(f.rewrite.better)}</p>`:''}
+  <p class="mute" style="font-size:13px;margin:6px 0 0">An AI estimate to guide practice. Your teacher's mark is the one that counts.</p></div>`;
+}
+function bandSel(id,val,label){
+  const opts=[];for(let b=3;b<=9;b+=.5)opts.push(b);
+  return `<div class="field" style="max-width:16em"><label for="${id}">${label}</label><select id="${id}" data-band="${id}"><option value="">Not set</option>${opts.map(b=>`<option ${String(val)===String(b)?'selected':''}>${b}</option>`).join('')}</select></div>`;
+}
+function vWrite(){
+  const done=S.done.W;
+  return `<div class="wrap"><div class="secHead"><div><h1>Writing</h1><p class="mute" style="margin:6px 0 0">Spend about 20 minutes on Task 1 and 40 minutes on Task 2. Task 2 counts twice as much.</p></div></div>
+  <p class="instr" style="margin-top:0">Write in your own words. ${CFG.nopaste?'Pasting is turned off for this test. ':''}Your teacher's report shows text that was pasted, text that matches other essays or model answers, and how often you left the test.</p>
+  ${WT.map(t=>{const lv=S.hint[t.id]||0,wc=words(S.w[t.id]);return `<section class="task">
+  <div class="prompt"><h3>${t.title}</h3><p style="margin:0">${esc(t.prompt)}</p>${t.id==='w1'?chartHTML():''}<p class="mute" style="font-size:14px;margin:12px 0 0">Write at least ${t.min} words.</p>
+  ${lv?`<div class="hints" style="margin-top:12px">${t.hints.slice(0,lv).map((h,i)=>`<div class="hbox"><b>Hint ${i+1}.</b> ${esc(h)}</div>`).join('')}</div>`:''}
+  ${practice()&&!done&&lv<3?`<button class="btn sm hint" style="margin-top:10px" data-hint="${t.id}">${lv?'Next hint ('+(lv+1)+'/3)':'Hint'}</button>`:''}</div>
+  <div><label class="field"><span style="font-weight:600">Your answer</span><textarea id="ta-${t.id}" data-w="${t.id}" style="min-height:${t.id==='w1'?260:380}px" ${done?'readonly':''} spellcheck="false">${esc(S.w[t.id])}</textarea></label>
+  <div class="wc"><span><b class="${wc<t.min?'short':''}" id="wc-${t.id}">${wc}</b> words · target ${t.min}+</span><button class="btn sm need-sample" data-ai="${t.id}" ${wc<40?'disabled':''}>Get band feedback</button></div>
+  <div id="fb-${t.id}">${fbHTML(S.wfb[t.id])}</div>
+  ${done?bandSel('wself-'+t.id,S.wself[t.id],'Self or teacher band for this task'):''}</div></section>`}).join('')}
+  ${sectionFoot('W')}</div>`;
+}
+
+let dictTarget=null,mini=null;
+function micBtn(id){return `<button class="btn sm mic need-dict" data-mic="${id}" data-t="${id}" aria-pressed="false">Speak</button>`}
+function vSpeak(){
+  const done=S.done.S,sh=k=>{const lv=S.hint['s'+k]||0;return lv?`<div class="hbox">${esc(SP.hints[k])}</div>`:(practice()&&!done?`<button class="btn sm hint" data-hint="s${k}">Hint</button>`:'')};
+  const ask=(t,id,i,arr)=>`<div class="sq"><div class="row" style="justify-content:space-between"><span class="qt">${esc(t)}</span><button class="btn sm" data-say="${esc(t)}">Hear question</button></div>
+    <textarea id="${id}" data-sp="${arr}" data-i="${i}" style="min-height:80px" placeholder="Answer out loud, then type or dictate what you said" ${done?'readonly':''}>${esc(arr==='p1'?S.s.p1[i]:S.s.p3[i])}</textarea><div class="row">${micBtn(id)}</div></div>`;
+  return `<div class="wrap"><div class="secHead"><div><h1>Speaking</h1><p class="mute" style="margin:6px 0 0">Speak your answers out loud, as in the real interview. Use <b>Speak</b> to turn your voice into text, or type what you said.</p></div></div>
+  <p class="live" id="live" aria-live="polite"></p>
+  <section class="task"><div><h2 style="font-size:24px">Part 1 · Introduction</h2><p class="mute">4–5 minutes. Short, natural answers.</p>${sh('p1')}</div><div>${SP.p1.map((t,i)=>ask(t,'p1-'+i,i,'p1')).join('')}</div></section>
+  <section class="task"><div><h2 style="font-size:24px;margin-bottom:14px">Part 2 · Long turn</h2>
+    <div class="cue"><h3>${esc(SP.p2.title)}</h3>You should say:<ul>${SP.p2.bul.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>${esc(SP.p2.end)}</div>
+    <div style="margin-top:22px">${sh('p2')}</div></div>
+    <div><div class="panel"><div class="row" style="justify-content:space-between"><span class="timer" id="miniT">${mini?mmss(mini.left):'1:00'}</span><div class="row"><button class="btn sm" data-mini="60">Prepare · 1 min</button><button class="btn sm pri" data-mini="120">Speak · 2 min</button></div></div>
+    <label class="field" style="margin-top:12px"><span style="font-weight:600">Notes</span><textarea id="sp-notes" data-spf="notes" style="min-height:80px" ${done?'readonly':''}>${esc(S.s.notes)}</textarea></label></div>
+    <label class="field" style="margin-top:14px"><span style="font-weight:600">What you said</span><textarea id="sp-p2" data-spf="p2" style="min-height:170px" ${done?'readonly':''}>${esc(S.s.p2)}</textarea></label><div class="row" style="margin-top:8px">${micBtn('sp-p2')}</div></div></section>
+  <section class="task"><div><h2 style="font-size:24px">Part 3 · Discussion</h2><p class="mute">4–5 minutes. Longer answers with reasons and examples.</p>${sh('p3')}</div><div>${SP.p3.map((t,i)=>ask(t,'p3-'+i,i,'p3')).join('')}</div></section>
+  <div class="row"><button class="btn need-sample" data-ais>Get speaking feedback</button></div><div id="fb-s">${fbHTML(S.sfb)}</div>
+  ${done?bandSel('sself',S.sself,'Self or teacher band for speaking'):''}
+  ${sectionFoot('S')}</div>`;
+}
+
+function scores(){
+  const lr=LQ.filter(correct).length,rr=RQ.filter(correct).length;
+  const wb=k=>S.wfb[k]?.band!=null&&!S.wfb[k].err?+S.wfb[k].band:(S.wself[k]?+S.wself[k]:null);
+  const w1=wb('w1'),w2=wb('w2');
+  const W=w1!=null&&w2!=null?roundI((w1+2*w2)/3):null;
+  const Sp=S.sself?+S.sself:(S.sfb?.band!=null&&!S.sfb.err?+S.sfb.band:null);
+  const L=band(lr,LQ.length,LBANDS),R=band(rr,RQ.length,RBANDS);
+  const O=ALL4&&W!=null&&Sp!=null?roundI((L+R+W+Sp)/4):null;
+  return {lr,rr,L,R,W,Sp,O};
+}
+function buildSub(){
+  const sc=scores();
+  const on=k=>!!CFG.min[k];
+  return {v:1,name:S.name,cls:S.cls,at:Date.now(),mode:S.mode,min:CFG.min,L:on('L')?{raw:sc.lr,of:LQ.length,band:sc.L}:null,R:on('R')?{raw:sc.rr,of:RQ.length,band:sc.R}:null,W:on('W')?sc.W:null,S:on('S')?sc.Sp:null,O:sc.O,hints:hintTotal(),integ:S.integ,ans:S.ans,hint:S.hint,w:S.w,wb:{w1:S.wfb.w1?.band??S.wself.w1??null,w2:S.wfb.w2?.band??S.wself.w2??null},sp:S.s};
+}
+const enc=o=>'IELTS1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const dec=s=>{try{const m=String(s).trim().match(/^IELTS1:([A-Za-z0-9+/=]+)/);return m?JSON.parse(decodeURIComponent(escape(atob(m[1])))):null}catch(e){return null}};
+function gridHTML(qs,ans,hint){
+  const ok=q=>{const v=ans?.[q.k];if(!v)return false;return q.t==='gap'?q.a.some(x=>norm(x)===norm(v)):v===q.a};
+  return `<div class="grid">${qs.map(q=>`<span class="${ans?.[q.k]?(ok(q)?'ok':''):'e'}${hint?.[q.k]?' h':''}" title="Question ${q.n}">${q.n}</span>`).join('')}</div>`;
+}
+function vResults(){
+  const sc=scores(),b=x=>x==null?'—':Number(x).toFixed(1);
+  return `<div class="wrap"><div class="secHead"><div><h1>${sc.O!=null?'Overall band '+b(sc.O):'Your results so far'}</h1><p class="mute" style="margin:6px 0 0">${esc(S.name||'Candidate')}${S.cls?' · '+esc(S.cls):''} · ${practice()?'Practice':'Exam'} mode · ${hintTotal()} hints used</p></div></div>
+  <div class="score" style="grid-template-columns:repeat(${ON.length+(ALL4?1:0)},minmax(0,1fr))">${[
+   CFG.min.L?`<div><small>Listening</small><b>${b(sc.L)}</b><small>${sc.lr}/${LQ.length} correct</small></div>`:'',
+   CFG.min.R?`<div><small>Reading</small><b>${b(sc.R)}</b><small>${sc.rr}/${RQ.length} correct</small></div>`:'',
+   CFG.min.W?`<div><small>Writing</small><b>${b(sc.W)}</b><small>${sc.W==null?'needs both task bands':'Task 2 counts double'}</small></div>`:'',
+   CFG.min.S?`<div><small>Speaking</small><b>${b(sc.Sp)}</b><small>${sc.Sp==null?'needs a band':'estimate'}</small></div>`:'',
+   ALL4?`<div class="ov"><small>Overall</small><b>${b(sc.O)}</b><small>average of four</small></div>`:''].join('')}</div>
+  ${((CFG.min.W&&sc.W==null)||(CFG.min.S&&sc.Sp==null))?`<div class="panel" style="margin-bottom:22px"><b>Add ${[CFG.min.W?'Writing':'',CFG.min.S?'Speaking':''].filter(Boolean).join(' and ')} bands</b><p class="mute" style="margin:4px 0 12px;font-size:15px">Use the AI feedback in each section, or enter your own or your teacher's estimate here.</p><div class="row" style="align-items:end">${CFG.min.W?bandSel('wself-w1',S.wself.w1,'Writing Task 1')+bandSel('wself-w2',S.wself.w2,'Writing Task 2'):''}${CFG.min.S?bandSel('sself',S.sself,'Speaking'):''}</div></div>`:''}
+  <div class="task" style="margin-bottom:22px"><div class="panel"><h2 style="font-size:22px;margin-bottom:6px">Send to your teacher</h2>
+    <p style="margin:0 0 12px;font-size:15px">Your answers, essays and hint use go to your teacher. If saving online is not available, copy your result code and send it by message.</p>
+    <div class="row"><button class="btn pri" data-send>Send results</button><button class="btn" data-copycode>Copy result code</button></div>
+    <p id="sendMsg" class="mute" style="font-size:14px;margin:10px 0 0">${S.sent?'Sent to your teacher.':''}</p>
+    <textarea id="codeBox" hidden readonly style="margin-top:8px;min-height:80px;font-size:13px"></textarea></div>
+  <div><h2 style="font-size:22px;margin-bottom:6px">At a glance</h2><p class="mute" style="font-size:14px;margin:0">Green correct, red wrong, grey blank. A yellow edge means you used a hint.</p>
+  ${CFG.min.L?`<b style="display:block;margin-top:10px">Listening</b>${gridHTML(LQ,S.ans,S.hint)}`:''}${CFG.min.R?`<b style="display:block;margin-top:6px">Reading</b>${gridHTML(RQ,S.ans,S.hint)}`:''}</div></div>
+  <details open><summary class="btn sm">Answer review with explanations</summary>
+  <div class="split" style="margin-top:14px;align-items:start">${CFG.min.L?`<div><h2 style="font-size:22px">Listening</h2>${LQ.map(q=>reviewRow(q)).join('')}</div>`:''}${CFG.min.R?`<div><h2 style="font-size:22px">Reading</h2>${RQ.map(q=>reviewRow(q)).join('')}</div>`:''}</div></details></div>`;
+}
+function reviewRow(q){
+  const v=S.ans[q.k],ok=correct(q),lv=S.hint[q.k]||0;
+  const ev=q.k[0]==='L'?q.loc.map(i=>q.part.lines[i][1]).join(' '):'Paragraph '+q.loc+' of “'+q.ps.title+'”.';
+  return `<div class="q ${ok?'ok':'no'}"><span class="n">${q.n}</span><div><div class="p">${esc(q.p.replace('___','……'))}</div>
+  <div style="font-size:15px">${ok?'<b style="color:var(--ok)">Correct</b>':'<b style="color:var(--bad)">Answer: '+esc(ansText(q))+'</b>'} · you wrote ${v?esc(v):'nothing'}${lv?' · '+lv+' hint'+(lv>1?'s':''):''}</div>
+  <div class="why" style="grid-column:auto"><b>Tip:</b> ${esc(q.h)} <br><span style="font-family:'Source Serif 4',serif;font-style:italic">${esc(ev)}</span></div></div></div>`;
+}
+
+let teacherRows=[],teacherSubbed=false,tSel=null,tStatus='';
+async function teacherSub(){
+  if(teacherSubbed||!CAP.db||!CAP.user)return;
+  let isT=false;try{isT=(await CAP.user.isOwner())||(await CAP.user.canEdit())}catch(e){}
+  if(!isT){tStatus='Online results are visible to the teacher who owns this page.';if(S.view==='teacher')render();return}
+  teacherSubbed=true;tStatus='Loading class results…';const tm=setTimeout(()=>{tStatus='Online results are taking a while. Pasted codes still work.';if(S.view==='teacher')render()},10000);
+  try{CAP.db.collection('submissions').onSnapshot(snap=>{clearTimeout(tm);teacherRows=snap.docs.flatMap(d=>{const x=d.data();return Array.isArray(x.attempts)?x.attempts:[]});tStatus=teacherRows.length?'':'No online submissions yet.';if(S.view==='teacher')render()},()=>{clearTimeout(tm);tStatus='Could not load online results.';if(S.view==='teacher')render()})}catch(e){clearTimeout(tm);tStatus='Could not load online results.'}
+}
+function allRows(){
+  const seen=new Set(),out=[];
+  [...teacherRows.map(r=>({...r,src:'online'})),...S.pasted.map(r=>({...r,src:'code'}))].forEach(r=>{const k=r.name+'|'+r.at;if(!seen.has(k)){seen.add(k);out.push(r)}});
+  return out.sort((a,b)=>b.at-a.at);
+}
+const KS=['L','R','W','S'],NAMES={L:'Listening',R:'Reading',W:'Writing',S:'Speaking'};
+const tTotal=()=>KS.reduce((a,k)=>a+(+S.tset.min[k]||0),0);
+const hashOf=t=>'#'+(t.mode==='exam'?'exam':'t')+KS.map(k=>'-'+k.toLowerCase()+(+t.min[k]||0)).join('')+(t.nopaste?'-np':'');
+function settingsHTML(){
+  const t=S.tset;
+  return `<div class="panel" id="tset"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="font-size:24px">Test settings</h2><span class="mute" style="font-size:14px">Real IELTS: 30 · 60 · 60 · 11–14 minutes</span></div>
+  <p class="mute" style="margin:6px 0 16px;font-size:15px">Set the minutes for each section; 0 leaves a section out. Change the total and the included sections are rescaled in proportion.</p>
+  <div class="tgrid">${KS.map(k=>`<label class="field"><span style="font-weight:600;font-size:14px">${NAMES[k]}</span><span class="mins"><input type="number" min="0" max="240" step="1" id="tm-${k}" data-tmin="${k}" value="${+t.min[k]||0}"><span>min</span></span></label>`).join('')}
+  <label class="field tot"><span style="font-weight:600;font-size:14px">Total</span><span class="mins"><input type="number" min="4" max="600" step="1" id="tm-total" data-ttotal value="${tTotal()}"><span>min</span></span></label></div>
+  <div class="row" style="margin-top:12px">${['10','25','45','60','90','119'].map(n=>`<button class="btn sm" data-tpreset="${n}">${n==='119'?'Full length':n+' min'}</button>`).join('')}</div>
+  <div class="modes" style="margin-top:16px"><button class="mode" data-tmode="" aria-pressed="${t.mode!=='exam'}"><b>Practice</b><span>Students may use hints and replay audio.</span></button><button class="mode" data-tmode="exam" aria-pressed="${t.mode==='exam'}"><b>Exam</b><span>No hints; sections close and move on when time ends.</span></button></div>
+  <label class="opt" style="margin-top:14px;border:0;padding:6px 0"><input type="checkbox" data-tnopaste ${t.nopaste?'checked':''}><span><b>Block copy and paste</b> in Writing and Speaking. Students must type their answers.</span></label>
+  <label class="field" style="margin-top:10px"><span style="font-weight:600;font-size:14px">Results inbox link (optional)</span><input type="text" id="tinbox" data-tinbox value="${esc(t.inbox)}" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false"><span class="mute" style="font-size:13px">A Google Sheets web-app link. Answers are sent there automatically when a student finishes.</span></label>
+  <div class="row" style="margin-top:18px;align-items:stretch">
+    <div style="flex:1 1 16em"><b style="font-size:15px">Option 1 · Send students a test file</b><p class="mute" style="font-size:14px;margin:2px 0 8px">One HTML file with these settings built in. Students open it in any browser; no account needed.</p><button class="btn pri" data-dlfile>Download student test file</button></div>
+    <div style="flex:1 1 16em"><b style="font-size:15px">Option 2 · Share this page's link</b><p class="mute" style="font-size:14px;margin:2px 0 8px">Add this ending to the link you share:</p><div class="row"><code id="hashOut" style="font-size:15px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px">${esc(hashOf(t))}</code><button class="btn sm" data-copyhash>Copy</button></div></div>
+  </div><p id="dlMsg" class="mute" style="font-size:14px;margin:10px 0 0"></p></div>`;
+}
+function rescale(T){
+  const inc=KS.filter(k=>+S.tset.min[k]>0),ks=inc.length?inc:KS,sw=ks.reduce((a,k)=>a+DEF[k],0);
+  KS.forEach(k=>{if(!ks.includes(k))S.tset.min[k]=0});
+  ks.forEach(k=>S.tset.min[k]=Math.max(1,Math.round(T*DEF[k]/sw)));
+  const d=T-tTotal(),big=ks.reduce((a,k)=>S.tset.min[k]>S.tset.min[a]?k:a,ks[0]);S.tset.min[big]=Math.max(1,S.tset.min[big]+d);
+}
+function syncSet(skip){
+  KS.forEach(k=>{const el=document.getElementById('tm-'+k);if(el&&el.id!==skip)el.value=S.tset.min[k]});
+  const tt=document.getElementById('tm-total');if(tt&&tt.id!==skip)tt.value=tTotal();
+  const h=$('#hashOut');if(h)h.textContent=hashOf(S.tset);save();
+}
+async function studentFile(){
+  const msg=$('#dlMsg');if(!tTotal()){msg.textContent='Give at least one section some minutes.';return}
+  msg.textContent='Preparing the file…';
+  let src=null;
+  try{const r=await fetch('index.html',{cache:'no-store'});if(r.ok){const x=await r.text();if(x.includes('<script id="cfg"'))src=x}}catch(e){}
+  if(!src){const c=document.documentElement.cloneNode(true);c.removeAttribute('data-theme');c.querySelector('#app').innerHTML='<div class="wrap"><h1>IELTS Mock Test</h1><p class="mute">Loading the test paper…</p></div>';c.querySelector('#nav').innerHTML='';c.querySelector('body').removeAttribute('class');c.querySelector('#toast').hidden=true;src='<!DOCTYPE html>\n'+c.outerHTML}
+  const json=JSON.stringify({mode:S.tset.mode,min:S.tset.min,nopaste:!!S.tset.nopaste,inbox:/^https:\/\//.test(S.tset.inbox||'')?S.tset.inbox.trim():'',student:true}).replace(/</g,'\\u003c');
+  src=src.replace(/<script id="cfg" type="application\/json">[\s\S]*?<\/script>/,()=>'<script id="cfg" type="application/json">'+json+'<\/script>');
+  const name='IELTS-test-'+tTotal()+'min'+(S.tset.mode==='exam'?'-exam':'')+'.html';
+  const dl=await use('downloads');
+  if(dl){try{await dl.save({filename:name,data:src});msg.textContent='Saved '+name+'. Send it to your students by WeChat, WhatsApp, email or Madrasati.';return}catch(e){try{await dl.save({filename:name,data:new Blob([src],{type:'text/html'})});msg.textContent='Saved '+name+'.';return}catch(e2){if(e2?.code&&/declin|cancel/i.test(e2.code)){msg.textContent='Download cancelled.';return}}}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([src],{type:'text/html'}));a.download=name;document.body.appendChild(a);a.click();a.remove();msg.textContent='Saved '+name+'. Send it to your students.'}catch(e){msg.textContent='This browser blocked the download.'}
+}
+function vTeacher(){
+  teacherSub();
+  const rows=allRows(),f=x=>x==null?'—':Number(x).toFixed(1),dt=t=>new Date(t).toLocaleString([], {dateStyle:'medium',timeStyle:'short'});
+  const sel=rows.find(r=>r.name+'|'+r.at===tSel),O=originality(rows);
+  return `<div class="wrap"><div class="secHead"><div><h1>Class results</h1><p class="mute" style="margin:6px 0 0">${rows.length} submission${rows.length===1?'':'s'}.</p></div><button class="btn sm" data-csv ${rows.length?'':'disabled'}>Copy as spreadsheet</button></div>
+  ${settingsHTML()}
+  <h2 style="font-size:24px;margin:30px 0 10px">Results</h2>
+  ${tStatus?`<p class="mute">${esc(tStatus)}</p>`:''}
+  ${rows.length?`<div class="tbl"><table><thead><tr><th>Student</th><th>Class</th><th>Submitted</th><th class="n">Listening</th><th class="n">Reading</th><th class="n">Writing</th><th class="n">Speaking</th><th class="n">Overall</th><th class="n">Hints</th><th>Checks</th></tr></thead><tbody>
+  ${rows.map(r=>{const k=r.name+'|'+r.at;return `<tr class="${k===tSel?'sel':''}"><td><button class="btn sm" data-tsel="${esc(k)}" style="border:0;padding:4px 0;text-align:left">${esc(r.name||'No name')}</button><br><span class="mute" style="font-size:13px">${r.mode==='exam'?'Exam':'Practice'} · ${r.src==='online'?'online':'code'}</span></td><td>${esc(r.cls)}</td><td style="white-space:nowrap">${esc(dt(r.at))}</td><td class="n">${f(r.L?.band)}${r.L?`<br><small class="mute">${esc(r.L.raw)}/${esc(r.L.of)}</small>`:''}</td><td class="n">${f(r.R?.band)}${r.R?`<br><small class="mute">${esc(r.R.raw)}/${esc(r.R.of)}</small>`:''}</td><td class="n">${f(r.W)}</td><td class="n">${f(r.S)}</td><td class="n"><b>${f(r.O)}</b></td><td class="n">${esc(r.hints)}</td><td style="min-width:13em">${checkChips(r,O)}</td></tr>`}).join('')}</tbody></table></div>${origPanel(rows,O)}`:'<div class="panel">No results yet. When students press <b>Send results</b> they appear here, or paste the result codes they send you below.</div>'}
+  ${sel?`<div class="panel" style="margin-top:18px" id="stuDetail"><h2 style="font-size:22px">${esc(sel.name)}</h2><b style="display:block;margin-top:10px">Listening</b>${gridHTML(LQ,sel.ans,sel.hint)}<b style="display:block;margin-top:6px">Reading</b>${gridHTML(RQ,sel.ans,sel.hint)}
+   ${studentOrig(sel,O)}
+   <details style="margin-top:10px"><summary class="btn sm">Speaking answers</summary><div class="trans" style="margin-top:8px">${[...SP.p1.map((q,i)=>[q,sel.sp?.p1?.[i]]),[SP.p2.title,sel.sp?.p2],...SP.p3.map((q,i)=>[q,sel.sp?.p3?.[i]])].map(([q,a])=>`<p><b>${esc(q)}</b><br>${esc(a||'—')}</p>`).join('')}</div></details></div>`:''}
+  <div class="panel" style="margin-top:22px"><h2 style="font-size:20px;margin-bottom:6px">Add result codes</h2><p class="mute" style="font-size:15px;margin:0 0 10px">Paste one or more codes that start with IELTS1: — they stay saved in this browser.</p>
+  <textarea id="paste" style="min-height:90px;font-size:13px" placeholder="IELTS1:…"></textarea><div class="row" style="margin-top:10px"><button class="btn pri" data-addcodes>Add to table</button>${S.pasted.length?'<button class="btn" data-clearcodes>Remove pasted codes</button>':''}</div></div></div>`;
+}
+
+/* ================= RENDER ================= */
+function render(){
+  const v=S.view,app=$('#app');
+  app.innerHTML=v==='L'?vListen():v==='R'?vRead():v==='W'?vWrite():v==='S'?vSpeak():v==='results'?vResults():v==='teacher'?vTeacher():vStart();
+  nav();
+}
+function go(v){S.view=v;save();render();window.scrollTo({top:0})}
+
+/* ================= AUDIO ================= */
+function tapeLine(i){
+  if(!playing)return;curLine=i;
+  const t=document.getElementById('tape-'+playing);if(!t)return;
+  [...t.children].forEach((el,j)=>{el.classList.toggle('on',j===i);el.classList.toggle('done',j<i)});
+}
+function endPlay(id){
+  if(!id||playing!==id)return;playing=null;curLine=-1;
+  S.played[id]=true;save();if(S.view==='L')render();
+}
+async function play(id){
+  if(playing===id){stopAudio();return}
+  stopAudio();
+  const pt=LP.find(p=>p.id===id);playing=id;
+  if(!practice())S.played[id]=true;save();render();
+  const rate=practice()&&S.slow?0.8:1;
+  if(CAP.tts){
+    try{await CAP.tts.speak(pt.lines.map(([s,t],i)=>({text:t,voice:VO[s],language:'en',id:'l'+i})),{rate});}catch(e){if(playing===id&&e?.code&&e.code!=='viewer_stopped')toast('The audio stopped. '+(practice()?'Press play to try again.':'Ask your teacher for help.'))}
+    endPlay(id);return;
+  }
+  if('speechSynthesis' in window){
+    const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+    const pick={R:0,C:1,G:2,M:3,T:1},pitch={R:1.1,C:.85,G:1,M:1.2,T:.8};
+    let i=0;
+    const next=()=>{if(playing!==id)return;if(i>=pt.lines.length){endPlay(id);return}
+      const [s,t]=pt.lines[i];tapeLine(i);const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.95*rate;u.pitch=pitch[s];if(vs.length)u.voice=vs[pick[s]%vs.length];
+      u.onend=()=>{i++;setTimeout(next,350)};u.onerror=()=>{i++;next()};speechSynthesis.speak(u)};
+    next();return;
+  }
+  playing=null;toast('Audio is not available on this device. Ask your teacher to read the transcript aloud.',6000);
+}
+function stopAudio(){
+  try{CAP.tts?.stop()}catch(e){}
+  try{window.speechSynthesis?.cancel()}catch(e){}
+  if(playing){const id=playing;playing=null;if(practice()){render()}else{S.played[id]=true;render()}}
+}
+function say(text){
+  if(CAP.tts){CAP.tts.speak(text,{voice:'buttery',language:'en'}).catch(()=>{});return}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-GB';u.rate=.95;speechSynthesis.speak(u)}catch(e){toast('Read the question on screen.')}
+}
+
+/* ================= AI ================= */
+async function askJSON(prompt){
+  const s=CAP.sample;
+  if(typeof s.json==='function'){return await s.json(prompt,{modelTier:'default'})}
+  const r=await s(prompt,{modelTier:'default'});const m=r.text.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:r.text);
+}
+const FMT='Return ONLY a JSON object: {"crit":{"<criterion>":<band>,...},"band":<overall band>,"strengths":["2 short points"],"improve":["3 short, specific points"],"rewrite":{"original":"one weak sentence copied exactly from the answer","better":"an improved version"}}. Bands use 0.5 steps from 1 to 9. Be realistic and strict, like a real examiner; do not inflate. Write feedback in simple English for a secondary-school student whose first language is Arabic.';
+async function aiWrite(id){
+  if(!CAP.sample)return;
+  const t=WT.find(x=>x.id===id),txt=S.w[id];
+  S.wfb[id]={wait:true};$('#fb-'+id).innerHTML=fbHTML(S.wfb[id]);
+  const data=id==='w1'?'\nChart data (percentage of commuters cycling to work, 2005 → 2025): '+W_DATA.map(([c,a,b])=>`${c} ${a}% → ${b}%`).join('; ')+'.':'';
+  const prompt=`You are an experienced IELTS Academic Writing examiner. Mark this ${t.title} response using the official public band descriptors. Criteria: ${id==='w1'?'"Task Achievement"':'"Task Response"'}, "Coherence & Cohesion", "Lexical Resource", "Grammar". Responses under ${t.min} words lose marks in the first criterion.\n\nTask: ${t.prompt}${data}\n\nStudent answer (${words(txt)} words):\n"""\n${txt}\n"""\n\n${FMT}`;
+  try{const r=await askJSON(prompt);if(r==null||r.band==null)throw 0;S.wfb[id]=r}catch(e){S.wfb[id]={err:e?.code==='rate_limited'?'Too many requests just now. Try again in a minute.':e?.code==='not_granted'?'AI feedback is turned off for this page.':'Feedback could not be created. Try again, or ask your teacher to mark it.'}}
+  save();const box=$('#fb-'+id);if(box)box.innerHTML=fbHTML(S.wfb[id]);
+}
+async function aiSpeak(){
+  if(!CAP.sample)return;
+  const all=[...SP.p1.map((q,i)=>`Q: ${q}\nA: ${S.s.p1[i]||'(no answer)'}`),`Part 2 cue card: ${SP.p2.title}\nA: ${S.s.p2||'(no answer)'}`,...SP.p3.map((q,i)=>`Q: ${q}\nA: ${S.s.p3[i]||'(no answer)'}`)].join('\n\n');
+  if(words(all)<60){toast('Answer more of the questions first.');return}
+  S.sfb={wait:true};$('#fb-s').innerHTML=fbHTML(S.sfb);
+  const prompt=`You are an experienced IELTS Speaking examiner. Below is a transcript of a student's spoken answers (made by dictation or typed afterwards, so ignore punctuation). Estimate bands for "Fluency & Coherence" (judge from length, linking and development), "Lexical Resource" and "Grammar". Pronunciation cannot be judged from text, so leave it out and base the overall band on the three criteria.\n\n${all}\n\n${FMT}`;
+  try{const r=await askJSON(prompt);if(r==null||r.band==null)throw 0;S.sfb=r}catch(e){S.sfb={err:e?.code==='rate_limited'?'Too many requests just now. Try again in a minute.':'Feedback could not be created. Try again later.'}}
+  save();const box=$('#fb-s');if(box)box.innerHTML=fbHTML(S.sfb);
+}
+
+/* ================= SUBMIT ================= */
+async function send(){
+  if(!S.name.trim()){toast('Add your name on the Start page first.');go('start');return}
+  const sub=buildSub(),msg=$('#sendMsg');
+  if(CFG.inbox){
+    msg.textContent='Sending…';
+    try{await fetch(CFG.inbox,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...sub,code:enc(sub)})});S.sent=true;save();msg.textContent='Sent to your teacher. You can also copy your result code as a backup.';return}catch(e){}
+  }
+  if(CAP.db&&CAP.user){
+    msg.textContent='Sending…';
+    try{const id=await CAP.user.id();const ref=CAP.db.collection('submissions').doc(id);const snap=await ref.get();const prev=snap.exists&&Array.isArray(snap.data().attempts)?snap.data().attempts:[];
+      await ref.set({attempts:[...prev,sub].slice(-5),last:sub.at});S.sent=true;save();msg.textContent='Sent to your teacher. You can still copy your result code as a backup.';return}catch(e){}
+  }
+  msg.textContent='Online saving is not available here. Copy your result code and send it to your teacher.';showCode(sub);
+}
+function showCode(sub){
+  const code=enc(sub||buildSub()),box=$('#codeBox');box.hidden=false;box.value=code;
+  navigator.clipboard?.writeText(code).then(()=>toast('Result code copied. Paste it in a message to your teacher.'),()=>{box.select();toast('Select the code and copy it.')});
+}
+
+function finishFlow(k){
+  if(k==='L')stopAudio();save();
+  const nx=nextOf(k);go(nx);
+  if(nx==='results'&&ON.every(x=>S.done[x.k])&&!S.sent&&S.name.trim()&&(CFG.inbox||CAP.db))send();
+}
+/* ================= EVENTS ================= */
+const app=$('#app');
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button,[data-go]');if(!b)return;const d=b.dataset;
+  if(d.go){if(S.view==='L')stopAudio();go(d.go);return}
+  if(d.begin){if(!S.name.trim()){toast('Please write your name first.');$('#nm')?.focus();return}S.started=true;go(d.begin);return}
+  if(d.mode){S.mode=d.mode;save();render();return}
+  if('reset' in d){if(b.dataset.sure){const keep=S.pasted;S=fresh();S.pasted=keep;save();render();toast('New attempt started.')}else{b.dataset.sure='1';b.textContent='Tap again to erase this attempt'}return}
+  if(d.hint){S.hint[d.hint]=(S.hint[d.hint]||0)+1;save();const y=window.scrollY;render();window.scrollTo({top:y});
+    const q=QMAP[d.hint];if(q&&q.k[0]==='R'&&S.hint[q.k]===2){const p=document.getElementById('para-'+q.loc);p?.scrollIntoView({block:'nearest',behavior:'smooth'})}return}
+  if(d.finish){S.done[d.finish]=true;toast(SECS.find(s=>s.k===d.finish).name+' finished.');finishFlow(d.finish);return}
+  if(d.play){play(d.play);return}
+  if(d.rp){S.rp=d.rp;save();render();window.scrollTo({top:0});return}
+  if(d.ai){aiWrite(d.ai);return}
+  if('ais' in d){aiSpeak();return}
+  if(d.say){say(d.say);return}
+  if(d.mic){const dd=CAP.dict;if(!dd)return;if(dictTarget===d.mic&&b.getAttribute('aria-pressed')==='true'){dd.stop().catch(()=>{});return}
+    dictTarget=d.mic;dd.start().catch(err=>{if(err?.code==='not_granted'){document.body.classList.remove('has-dict');toast('Microphone not allowed. You can type your answers instead.')}});return}
+  if(d.mini){const n=+d.mini;clearInterval(mini?.iv);mini={left:n,iv:setInterval(()=>{mini.left--;const el=$('#miniT');if(el)el.textContent=mmss(Math.max(0,mini.left));if(mini.left<=0){clearInterval(mini.iv);toast(n===60?'Preparation time is over. Start speaking now.':'Two minutes are up. Stop speaking.');mini=null}},1000)};$('#miniT').textContent=mmss(n);if(n===120)say('Please begin speaking now.');return}
+  if('dlfile' in d){studentFile();return}
+  if(d.pair){tPair=tPair===+d.pair?null:+d.pair;const y=window.scrollY;render();window.scrollTo({top:y});return}
+  if('runsrc' in d){origCache.key='';const y=window.scrollY;render();window.scrollTo({top:y});toast(S.srcText.trim()?'Checked every essay against your source.':'Paste a source first.');return}
+  if(d.aiorig){aiOrig(d.aiorig);return}
+  if('copyhash' in d){const h=hashOf(S.tset);navigator.clipboard?.writeText(h).then(()=>toast('Copied '+h),()=>toast('Copy blocked: select the text instead.'));return}
+  if(d.tpreset){const n=+d.tpreset;if(n===119){S.tset.min={...DEF}}else rescale(n);syncSet();return}
+  if('tmode' in d){S.tset.mode=d.tmode;save();const y=window.scrollY;render();window.scrollTo({top:y});return}
+  if('send' in d){send();return}
+  if('copycode' in d){showCode();return}
+  if(d.tsel){tSel=tSel===d.tsel?null:d.tsel;render();if(tSel)$('#stuDetail')?.scrollIntoView({block:'start',behavior:'smooth'});return}
+  if('addcodes' in d){const lines=$('#paste').value.split(/\s+/).map(dec).filter(Boolean);if(!lines.length){toast('No valid codes found. Codes start with IELTS1:');return}S.pasted=[...S.pasted,...lines];save();render();toast(lines.length+' result'+(lines.length>1?'s':'')+' added.');return}
+  if('clearcodes' in d){S.pasted=[];save();render();return}
+  if('csv' in d){const rows=allRows(),f=x=>x==null?'':x;const csv=[['Name','Class','Date','Mode','Listening raw','Listening','Reading raw','Reading','Writing','Speaking','Overall','Hints'].join('\t'),...rows.map(r=>[r.name,r.cls,new Date(r.at).toLocaleString(),r.mode,r.L?.raw,r.L?.band,r.R?.raw,r.R?.band,f(r.W),f(r.S),f(r.O),r.hints].map(x=>String(x??'').replace(/\s+/g,' ')).join('\t'))].join('\n');
+    navigator.clipboard?.writeText(csv).then(()=>toast('Copied. Paste into Excel or Google Sheets.'),()=>toast('Copy was blocked by the browser.'));return}
+});
+app.addEventListener('input',e=>{
+  const t=e.target,d=t.dataset;
+  if(d.tmin){S.tset.min[d.tmin]=Math.max(0,Math.min(240,Math.round(+t.value||0)));syncSet(t.id);return}
+  if('ttotal' in d){const n=Math.round(+t.value);if(n>=4&&n<=600){rescale(n);syncSet(t.id)}return}
+  if('src' in d){S.srcText=t.value;save();return}
+  if('tnopaste' in d){S.tset.nopaste=t.checked;syncSet();return}
+  if('tinbox' in d){S.tset.inbox=t.value.trim();save();return}
+  if(t.id==='nm'){S.name=t.value;save();return}
+  if(t.id==='cl'){S.cls=t.value;save();return}
+  if(t.id==='slow'){S.slow=t.checked;save();return}
+  if(d.q){if(S.done[d.q[0]])return;S.ans[d.q]=t.value;save();return}
+  if(d.w){S.w[d.w]=t.value;save();const n=words(t.value),el=$('#wc-'+d.w),tk=WT.find(x=>x.id===d.w);if(el){el.textContent=n;el.classList.toggle('short',n<tk.min)}const ab=document.querySelector(`[data-ai="${d.w}"]`);if(ab)ab.disabled=n<40;return}
+  if(d.sp){S.s[d.sp][+d.i]=t.value;save();return}
+  if(d.spf){S.s[d.spf]=t.value;save();return}
+});
+app.addEventListener('change',e=>{
+  const t=e.target,d=t.dataset;
+  if(d.q&&t.type==='radio'){if(S.done[d.q[0]])return;S.ans[d.q]=t.value;save()}
+  if(d.q&&t.tagName==='SELECT'){S.ans[d.q]=t.value;save()}
+  if(d.band){const v=t.value;if(d.band==='sself')S.sself=v;else S.wself[d.band.replace('wself-','')]=v;save();if(S.view==='results'){const y=window.scrollY;render();window.scrollTo({top:y})}}
+});
+
+/* ================= INTEGRITY TRACKING ================= */
+const inTest=()=>S.started&&KS.includes(S.view)&&!S.done[S.view];
+app.addEventListener('paste',e=>{
+  const d=e.target.dataset||{},w=d.w,sp=d.sp||d.spf;if(!w&&!sp)return;
+  if(CFG.nopaste){e.preventDefault();toast('Pasting is turned off for this test. Please type your answer.');return}
+  const n=(e.clipboardData?.getData('text')||'').length,g=w?S.integ[w]:S.integ.sp;g.pasted+=n;g.pastes++;if(w)g.big=Math.max(g.big,n);save();
+});
+app.addEventListener('drop',e=>{const d=e.target.dataset||{};if(!(d.w||d.sp||d.spf))return;if(CFG.nopaste){e.preventDefault();toast('Dropping text is turned off for this test.');return}
+  const n=(e.dataTransfer?.getData('text')||'').length,g=d.w?S.integ[d.w]:S.integ.sp;g.pasted+=n;g.pastes++;if(d.w)g.big=Math.max(g.big,n);save()});
+app.addEventListener('beforeinput',e=>{const w=e.target.dataset?.w;if(w&&e.data&&(e.inputType==='insertText'||e.inputType==='insertCompositionText'))S.integ[w].typed+=e.data.length});
+let awayAt=0;
+const goneAway=()=>{if(!awayAt&&inTest()){awayAt=Date.now();S.integ.away++;save()}};
+const backHere=()=>{if(awayAt){S.integ.awayS+=Math.round((Date.now()-awayAt)/1000);awayAt=0;save()}};
+window.addEventListener('blur',goneAway);window.addEventListener('focus',backHere);
+document.addEventListener('visibilitychange',()=>document.hidden?goneAway():backHere());
+
+/* ================= PLAGIARISM CHECK ================= */
+const SK=5;
+const tok=t=>String(t||'').toLowerCase().replace(/[’‘]/g,"'").match(/[a-z0-9']+/g)||[];
+function shing(t){const w=tok(t),m=new Set();for(let i=0;i+SK<=w.length;i++)m.add(w.slice(i,i+SK).join(' '));return m}
+const PSH={w1:shing(WT[0].prompt),w2:shing(WT[1].prompt)};
+const MODELS={w1:shing(WT[0].hints.join(' ')),w2:shing(WT[1].hints.join(' '))};
+function overlap(a,b,task){
+  let n=0,na=0;const sh=new Set();
+  for(const x of a){if(PSH[task].has(x))continue;na++;if(b.has(x)){n++;sh.add(x)}}
+  let nb=0;for(const x of b)if(!PSH[task].has(x))nb++;
+  return {score:na&&nb?Math.max(n/na,n/nb):0,ofA:na?n/na:0,shared:sh};
+}
+function markText(text,shared){
+  const parts=String(text||'').split(/(\s+)/),span=[];let ti=0;const toks=[];
+  parts.forEach((p,i)=>{if(!p||/^\s+$/.test(p))return;const tt=tok(p);span[i]=[ti,ti+tt.length];ti+=tt.length;toks.push(...tt)});
+  const hit=new Uint8Array(toks.length);
+  for(let i=0;i+SK<=toks.length;i++)if(shared.has(toks.slice(i,i+SK).join(' ')))for(let j=i;j<i+SK;j++)hit[j]=1;
+  return parts.map((p,i)=>{if(!span[i])return esc(p);const[a,b]=span[i];for(let j=a;j<b;j++)if(hit[j])return '<mark>'+esc(p)+'</mark>';return esc(p)}).join('');
+}
+let origCache={key:'',res:null};
+function originality(rows){
+  const key=rows.map(r=>r.name+r.at).join('|')+'#'+S.srcText.length+S.srcText.slice(0,40);
+  if(origCache.key===key)return origCache.res;
+  const latest=new Map();rows.forEach(r=>{const n=(r.name||'').trim().toLowerCase();if(!latest.has(n)||latest.get(n).at<r.at)latest.set(n,r)});
+  const Ls=[...latest.values()],src=shing(S.srcText);
+  const sets=Ls.map(r=>({r,w1:shing(r.w?.w1),w2:shing(r.w?.w2)}));
+  const pairs=[],per=new Map();
+  const bump=(r,task,what,score,shared)=>{const k=r.name+'|'+r.at;if(!per.has(k))per.set(k,{w1:[],w2:[]});per.get(k)[task].push({what,score,shared})};
+  for(const task of ['w1','w2']){
+    sets.forEach(a=>{if(a[task].size<8)return;
+      const m=overlap(a[task],MODELS[task],task);if(m.ofA>=.08)bump(a.r,task,'the model answer in the hints',m.ofA,m.shared);
+      if(src.size){const o=overlap(a[task],src,task);if(o.ofA>=.08)bump(a.r,task,'the source you pasted',o.ofA,o.shared)}});
+    for(let i=0;i<sets.length;i++)for(let j=i+1;j<sets.length;j++){
+      const a=sets[i],b=sets[j];if(a[task].size<8||b[task].size<8)continue;
+      const o=overlap(a[task],b[task],task);if(o.score<.1)continue;
+      pairs.push({a:a.r,b:b.r,task,score:o.score,shared:o.shared});
+      bump(a.r,task,b.r.name||'another student',o.score,o.shared);bump(b.r,task,a.r.name||'another student',o.score,o.shared);
+    }
+  }
+  pairs.sort((x,y)=>y.score-x.score);
+  origCache={key,res:{pairs,per}};return origCache.res;
+}
+const lvl=x=>x>=.4?'hi':x>=.2?'mid':'lo';
+const pct=x=>Math.round(x*100)+'%';
+function integFlags(r){
+  const g=r.integ;if(!g)return [];const out=[];
+  ['w1','w2'].forEach((k,i)=>{const t=g[k];if(!t)return;const len=String(r.w?.[k]||'').length||1;const share=Math.min(1,t.pasted/len);
+    if(t.pasted>0&&(share>=.15||t.big>=150))out.push({c:share>=.4?'hi':'mid',t:'Task '+(i+1)+': '+pct(share)+' pasted'});});
+  if(g.sp?.pasted>=100)out.push({c:'mid',t:'Speaking: text pasted'});
+  if(g.away>=3||g.awayS>=60)out.push({c:g.away>=8||g.awayS>=300?'hi':'mid',t:'Left the test '+g.away+'× ('+mmss(g.awayS)+')'});
+  return out;
+}
+function checkChips(r,O){
+  const p=O.per.get(r.name+'|'+r.at),out=[];
+  if(p)['w1','w2'].forEach((k,i)=>{const top=[...p[k]].sort((x,y)=>y.score-x.score)[0];if(top&&top.score>=.1)out.push({c:lvl(top.score),t:'Task '+(i+1)+': '+pct(top.score)+' matches '+top.what})});
+  out.push(...integFlags(r));
+  return out.length?out.map(x=>`<span class="chip ${x.c}">${esc(x.t)}</span>`).join(' '):'<span class="chip ok">No concerns</span>';
+}
+let tPair=null;const tAI={};
+function origPanel(rows,O){
+  const pr=O.pairs.slice(0,30),cur=tPair!=null?O.pairs[tPair]:null;
+  return `<div class="panel" style="margin-top:22px" id="orig"><h2 style="font-size:24px">Plagiarism check</h2>
+  <p class="mute" style="margin:6px 0 14px;font-size:15px">Each essay is compared in 5-word phrases with every other student's latest essay, the model answers in the hints, and any source you paste. Words copied from the question itself are ignored. Highlighted words are shared exactly. A match is a reason to talk with the student, not proof on its own.</p>
+  <div class="task" style="margin-bottom:0"><div>
+   <b style="font-size:16px">Essays that share text</b>
+   ${pr.length?`<div style="display:grid;gap:6px;margin-top:8px">${pr.map((x,i)=>`<button class="pair${tPair===i?' on':''}" data-pair="${i}"><span class="chip ${lvl(x.score)}">${pct(x.score)}</span><span>${esc(x.a.name||'No name')} &amp; ${esc(x.b.name||'No name')}</span><span class="mute">Task ${x.task==='w1'?1:2}</span></button>`).join('')}</div>`:`<p class="mute" style="font-size:15px">${rows.length<2?'Needs at least two essays to compare.':'No two essays share more than 10% of their phrases.'}</p>`}
+  </div><div><label class="field"><span style="font-weight:600">Check against a source</span><textarea id="srcText" data-src style="min-height:130px;font-size:14px" placeholder="Paste a sample essay from a website or book. Every essay is checked against it.">${esc(S.srcText)}</textarea></label>
+   <div class="row" style="margin-top:8px"><button class="btn sm" data-runsrc>Check all essays</button><span class="mute" style="font-size:13px">Tip: search the essay question online and paste the top sample answers.</span></div></div></div>
+  ${cur?`<div class="sbs"><div><b>${esc(cur.a.name)} · Task ${cur.task==='w1'?1:2}</b><div class="trans essay">${markText(cur.a.w?.[cur.task],cur.shared)}</div></div><div><b>${esc(cur.b.name)} · Task ${cur.task==='w1'?1:2}</b><div class="trans essay">${markText(cur.b.w?.[cur.task],cur.shared)}</div></div></div>`:''}
+  </div>`;
+}
+function studentOrig(sel,O){
+  const p=O.per.get(sel.name+'|'+sel.at)||{w1:[],w2:[]},g=sel.integ;
+  return ['w1','w2'].map((k,i)=>{
+    const all=new Set();p[k].forEach(m=>m.shared.forEach(x=>all.add(x)));
+    const t=g?.[k],len=String(sel.w?.[k]||'').length;
+    const ai=tAI[sel.name+'|'+sel.at+'|'+k];
+    return `<details style="margin-top:10px" ${p[k].length?'open':''}><summary class="btn sm">Writing Task ${i+1} · ${words(sel.w?.[k])} words${p[k].length?' · matches found':''}</summary>
+    <div style="margin-top:8px;display:grid;gap:8px">
+    <div class="row" style="gap:6px">${p[k].length?[...p[k]].sort((a,b)=>b.score-a.score).map(m=>`<span class="chip ${lvl(m.score)}">${pct(m.score)} matches ${esc(m.what)}</span>`).join(''):'<span class="chip ok">No matching text found</span>'}
+    ${t?`<span class="chip lo">Typed ${t.typed} characters · pasted ${t.pasted} in ${t.pastes} paste${t.pastes===1?'':'s'}${len?' · '+pct(Math.min(1,t.pasted/len))+' of the essay':''}</span>`:'<span class="chip lo">No typing record (older test file)</span>'}</div>
+    <div class="trans essay">${sel.w?.[k]?markText(sel.w[k],all):'Not written'}</div>
+    <div class="row"><button class="btn sm need-sample" data-aiorig="${esc(sel.name+'|'+sel.at+'|'+k)}">Ask Claude for a second opinion</button></div>
+    ${ai?`<div class="fb" style="border-color:${ai.level==='high'?'var(--bad)':ai.level==='medium'?'#c9a800':'var(--ok)'}">${ai.wait?'Reading the essay…':ai.err?esc(ai.err):`<b>Concern: ${esc(ai.level)}</b><ul>${(ai.reasons||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${ai.advice?`<p style="margin:4px 0">${esc(ai.advice)}</p>`:''}<p class="mute" style="font-size:13px;margin:4px 0 0">AI opinions on copying are often wrong. Use this only alongside the evidence above and a conversation with the student.</p>`}</div>`:''}
+    </div></details>`}).join('')+(g?`<p style="margin:10px 0 0;font-size:15px">Left the test window <b>${g.away}</b> time${g.away===1?'':'s'}, for <b>${mmss(g.awayS)}</b> in total.</p>`:'');
+}
+async function aiOrig(key){
+  if(!CAP.sample)return;
+  const parts=key.split('|'),k=parts.pop(),at=parts.pop(),nm=parts.join('|');
+  const sel=allRows().find(r=>r.name===nm&&String(r.at)===at);if(!sel)return;
+  tAI[key]={wait:true};{const y=window.scrollY;render();window.scrollTo({top:y})}
+  const other=k==='w1'?sel.w?.w2:sel.w?.w1,spk=[...(sel.sp?.p1||[]),sel.sp?.p2,...(sel.sp?.p3||[])].filter(Boolean).join(' ');
+  const g=sel.integ?.[k];
+  const prompt=`You are helping a secondary-school English teacher review an IELTS practice essay for possible copying. You cannot browse the web. Consider: (1) whether it closely follows a widely published IELTS model answer for this exact prompt; (2) whether its language level is far above the student's other samples below; (3) signs of machine-generated text. Be cautious and fair: these are only indicators; never say the student cheated.
+
+Task: ${WT[k==='w1'?0:1].prompt}
+
+<essay>
+${sel.w?.[k]||''}
+</essay>
+
+<other_essay_same_student>
+${other||'(none)'}
+</other_essay_same_student>
+
+<speaking_answers_same_student>
+${spk||'(none)'}
+</speaking_answers_same_student>
+
+Typing record: ${g?`typed ${g.typed} characters, pasted ${g.pasted} characters in ${g.pastes} pastes`:'not available'}.
+
+Return ONLY JSON: {"level":"low"|"medium"|"high","reasons":["2-4 short, specific reasons"],"advice":"one sentence on what the teacher could do next, such as asking the student to explain a paragraph or rewrite part of it in class"}`;
+  try{tAI[key]=await askJSON(prompt);if(!tAI[key]?.level)throw 0}catch(e){tAI[key]={err:'The second opinion could not be created. Try again later.'}}
+  if(S.view==='teacher'){const y=window.scrollY;render();window.scrollTo({top:y})}
+}
+
+/* ================= BOOT ================= */
+if(location.hash==='#teacher')S.view='teacher';
+if(CFG.student&&S.view==='teacher')S.view='start';
+render();
+}
+</script>
+</body>
+</html>
