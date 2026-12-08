@@ -253,6 +253,8 @@ textarea{min-height:120px;resize:vertical;line-height:1.6}
 .essay{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:6px;max-height:420px;overflow:auto}
 mark{background:var(--hl);color:#2a2200;border-radius:2px}
 @media(max-width:760px){.sbs{grid-template-columns:1fr}}
+.tbl td:first-child{min-width:9.5em}
+@media(max-width:900px){.tbl th,.tbl td{padding:8px 7px;font-size:14px}.tbl .chip{font-size:12px}}
 .tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
@@ -733,8 +735,8 @@ function vTeacher(){
   ${settingsHTML()}
   <h2 style="font-size:24px;margin:30px 0 10px">Results</h2>
   ${tStatus?`<p class="mute">${esc(tStatus)}</p>`:''}
-  ${rows.length?`<div class="tbl"><table><thead><tr><th>Student</th><th>Class</th><th>Submitted</th><th class="n">Listening</th><th class="n">Reading</th><th class="n">Writing</th><th class="n">Speaking</th><th class="n">Overall</th><th class="n">Hints</th><th>Checks</th></tr></thead><tbody>
-  ${rows.map(r=>{const k=r.name+'|'+r.at;return `<tr class="${k===tSel?'sel':''}"><td><button class="btn sm" data-tsel="${esc(k)}" style="border:0;padding:4px 0;text-align:left">${esc(r.name||'No name')}</button><br><span class="mute" style="font-size:13px">${r.mode==='exam'?'Exam':'Practice'} · ${r.min?KS.reduce((a,k)=>a+(+r.min[k]||0),0)+' min':''} · ${r.src==='online'?'online':'code'}</span></td><td>${esc(r.cls)}</td><td style="white-space:nowrap">${esc(dt(r.at))}</td><td class="n">${f(r.L?.band)}${r.L?`<br><small class="mute">${esc(r.L.raw)}/${esc(r.L.of)}</small>`:''}</td><td class="n">${f(r.R?.band)}${r.R?`<br><small class="mute">${esc(r.R.raw)}/${esc(r.R.of)}</small>`:''}</td><td class="n">${bandCell(eff(r).W)}</td><td class="n">${bandCell(eff(r).Sp)}</td><td class="n"><b>${f(eff(r).O)}</b></td><td class="n">${esc(r.hints)}</td><td style="min-width:13em">${checkChips(r,O)}</td></tr>`}).join('')}</tbody></table></div>${origPanel(rows,O)}`:'<div class="panel">No results yet. When students press <b>Send results</b> they appear here, or paste the result codes they send you below.</div>'}
+  ${rows.length?`<div class="tbl"><table><thead><tr><th>Student</th><th>Class</th><th class="n">Listening</th><th class="n">Reading</th><th class="n">Writing</th><th class="n">Speaking</th><th class="n">Overall</th><th class="n">Hints</th><th>Checks</th></tr></thead><tbody>
+  ${rows.map(r=>{const k=r.name+'|'+r.at;return `<tr class="${k===tSel?'sel':''}"><td><button class="btn sm" data-tsel="${esc(k)}" style="border:0;padding:4px 0;text-align:left">${esc(r.name||'No name')}</button><br><span class="mute" style="font-size:13px;display:block;line-height:1.35">${esc(dt(r.at))}<br>${r.mode==='exam'?'Exam':'Practice'} · ${r.min?KS.reduce((a,k)=>a+(+r.min[k]||0),0)+' min':''}</span></td><td>${esc(r.cls)}</td><td class="n">${f(r.L?.band)}${r.L?`<br><small class="mute">${esc(r.L.raw)}/${esc(r.L.of)}</small>`:''}</td><td class="n">${f(r.R?.band)}${r.R?`<br><small class="mute">${esc(r.R.raw)}/${esc(r.R.of)}</small>`:''}</td><td class="n">${bandCell(eff(r).W)}</td><td class="n">${bandCell(eff(r).Sp)}</td><td class="n"><b>${f(eff(r).O)}</b></td><td class="n">${esc(r.hints)}</td><td style="min-width:13em">${checkChips(r,O)}</td></tr>`}).join('')}</tbody></table></div>${origPanel(rows,O)}`:'<div class="panel">No results yet. When students press <b>Send results</b> they appear here, or paste the result codes they send you below.</div>'}
   ${sel?`<div class="panel" style="margin-top:18px" id="stuDetail"><h2 style="font-size:22px">${esc(sel.name)}</h2><b style="display:block;margin-top:10px">Listening</b>${gridHTML(LQ,sel.ans,sel.hint)}<b style="display:block;margin-top:6px">Reading</b>${gridHTML(RQ,sel.ans,sel.hint)}
    ${markPanel(sel)}
    ${studentOrig(sel,O)}
