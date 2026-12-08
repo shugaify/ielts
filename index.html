@@ -529,6 +529,7 @@ function fbHTML(f){
   ${f.rewrite?.original?`<b>One sentence, improved</b><p style="margin:4px 0"><s>${esc(f.rewrite.original)}</s><br>${esc(f.rewrite.better)}</p>`:''}
   <p class="mute" style="font-size:13px;margin:6px 0 0">An AI estimate to guide practice. Your teacher's mark is the one that counts.</p></div>`;
 }
+const selfMark=()=>practice()||TEACH;
 function bandSel(id,val,label){
   const opts=[];for(let b=3;b<=9;b+=.5)opts.push(b);
   return `<div class="field" style="max-width:16em"><label for="${id}">${label}</label><select id="${id}" data-band="${id}"><option value="">Not set</option>${opts.map(b=>`<option ${String(val)===String(b)?'selected':''}>${b}</option>`).join('')}</select></div>`;
@@ -544,7 +545,7 @@ function vWrite(){
   <div><label class="field"><span style="font-weight:600">Your answer</span><textarea id="ta-${t.id}" data-w="${t.id}" style="min-height:${t.id==='w1'?260:380}px" ${done?'readonly':''} spellcheck="false">${esc(S.w[t.id])}</textarea></label>
   <div class="wc"><span><b class="${wc<t.min?'short':''}" id="wc-${t.id}">${wc}</b> words · target ${t.min}+</span><button class="btn sm need-sample" data-ai="${t.id}" ${wc<40?'disabled':''}>Get band feedback</button></div>
   <div id="fb-${t.id}">${fbHTML(S.wfb[t.id])}</div>
-  ${done?bandSel('wself-'+t.id,S.wself[t.id],'Self or teacher band for this task'):''}</div></section>`}).join('')}
+  ${done&&selfMark()?bandSel('wself-'+t.id,S.wself[t.id],'Self or teacher band for this task'):''}</div></section>`}).join('')}
   ${sectionFoot('W')}</div>`;
 }
 
@@ -565,16 +566,16 @@ function vSpeak(){
     <label class="field" style="margin-top:14px"><span style="font-weight:600">What you said</span><textarea id="sp-p2" data-spf="p2" style="min-height:170px" ${done?'readonly':''}>${esc(S.s.p2)}</textarea></label><div class="row" style="margin-top:8px">${micBtn('sp-p2')}</div></div></section>
   <section class="task"><div><h2 style="font-size:24px">Part 3 · Discussion</h2><p class="mute">4–5 minutes. Longer answers with reasons and examples.</p>${sh('p3')}</div><div>${SP.p3.map((t,i)=>ask(t,'p3-'+i,i,'p3')).join('')}</div></section>
   <div class="row"><button class="btn need-sample" data-ais>Get speaking feedback</button></div><div id="fb-s">${fbHTML(S.sfb)}</div>
-  ${done?bandSel('sself',S.sself,'Self or teacher band for speaking'):''}
+  ${done&&selfMark()?bandSel('sself',S.sself,'Self or teacher band for speaking'):''}
   ${sectionFoot('S')}</div>`;
 }
 
 function scores(){
   const lr=LQ.filter(correct).length,rr=RQ.filter(correct).length;
-  const wb=k=>S.wfb[k]?.band!=null&&!S.wfb[k].err?+S.wfb[k].band:(S.wself[k]?+S.wself[k]:null);
+  const wb=k=>S.wfb[k]?.band!=null&&!S.wfb[k].err?+S.wfb[k].band:(selfMark()&&S.wself[k]?+S.wself[k]:null);
   const w1=wb('w1'),w2=wb('w2');
   const W=w1!=null&&w2!=null?roundI((w1+2*w2)/3):null;
-  const Sp=S.sself?+S.sself:(S.sfb?.band!=null&&!S.sfb.err?+S.sfb.band:null);
+  const Sp=selfMark()&&S.sself?+S.sself:(S.sfb?.band!=null&&!S.sfb.err?+S.sfb.band:null);
   const L=band(lr,LQ.length,LBANDS),R=band(rr,RQ.length,RBANDS);
   const O=ALL4&&W!=null&&Sp!=null?roundI((L+R+W+Sp)/4):null;
   return {lr,rr,L,R,W,Sp,O};
@@ -596,10 +597,11 @@ function vResults(){
   <div class="score" style="grid-template-columns:repeat(${ON.length+(ALL4?1:0)},minmax(0,1fr))">${[
    CFG.min.L?`<div><small>Listening</small><b>${b(sc.L)}</b><small>${sc.lr}/${LQ.length} correct</small></div>`:'',
    CFG.min.R?`<div><small>Reading</small><b>${b(sc.R)}</b><small>${sc.rr}/${RQ.length} correct</small></div>`:'',
-   CFG.min.W?`<div><small>Writing</small><b>${b(sc.W)}</b><small>${sc.W==null?'needs both task bands':'Task 2 counts double'}</small></div>`:'',
-   CFG.min.S?`<div><small>Speaking</small><b>${b(sc.Sp)}</b><small>${sc.Sp==null?'needs a band':'estimate'}</small></div>`:'',
+   CFG.min.W?`<div><small>Writing</small><b>${b(sc.W)}</b><small>${sc.W==null?(selfMark()?'needs both task bands':'marked by your teacher'):'Task 2 counts double'}</small></div>`:'',
+   CFG.min.S?`<div><small>Speaking</small><b>${b(sc.Sp)}</b><small>${sc.Sp==null?(selfMark()?'needs a band':'marked by your teacher'):'estimate'}</small></div>`:'',
    ALL4?`<div class="ov"><small>Overall</small><b>${b(sc.O)}</b><small>average of four</small></div>`:''].join('')}</div>
-  ${((CFG.min.W&&sc.W==null)||(CFG.min.S&&sc.Sp==null))?`<div class="panel" style="margin-bottom:22px"><b>Add ${[CFG.min.W?'Writing':'',CFG.min.S?'Speaking':''].filter(Boolean).join(' and ')} bands</b><p class="mute" style="margin:4px 0 12px;font-size:15px">Use the AI feedback in each section, or enter your own or your teacher's estimate here.</p><div class="row" style="align-items:end">${CFG.min.W?bandSel('wself-w1',S.wself.w1,'Writing Task 1')+bandSel('wself-w2',S.wself.w2,'Writing Task 2'):''}${CFG.min.S?bandSel('sself',S.sself,'Speaking'):''}</div></div>`:''}
+  ${((CFG.min.W&&sc.W==null)||(CFG.min.S&&sc.Sp==null))&&!selfMark()?`<div class="panel" style="margin-bottom:22px"><b>${[CFG.min.W?'Writing':'',CFG.min.S?'Speaking':''].filter(Boolean).join(' and ')}: marked by your teacher</b><p class="mute" style="margin:4px 0 0;font-size:15px">Your answers have been saved for your teacher, who will give these bands. The overall band appears after marking.</p></div>`:''}
+  ${((CFG.min.W&&sc.W==null)||(CFG.min.S&&sc.Sp==null))&&selfMark()?`<div class="panel" style="margin-bottom:22px"><b>Add ${[CFG.min.W?'Writing':'',CFG.min.S?'Speaking':''].filter(Boolean).join(' and ')} bands</b><p class="mute" style="margin:4px 0 12px;font-size:15px">Use the AI feedback in each section, or enter your own or your teacher's estimate here.</p><div class="row" style="align-items:end">${CFG.min.W?bandSel('wself-w1',S.wself.w1,'Writing Task 1')+bandSel('wself-w2',S.wself.w2,'Writing Task 2'):''}${CFG.min.S?bandSel('sself',S.sself,'Speaking'):''}</div></div>`:''}
   <div class="task" style="margin-bottom:22px"><div class="panel"><h2 style="font-size:22px;margin-bottom:6px">Send to your teacher</h2>
     <p style="margin:0 0 12px;font-size:15px">Your answers, essays and hint use go to your teacher. If saving online is not available, copy your result code and send it by message.</p>
     <div class="row"><button class="btn pri" data-send>Send results</button><button class="btn" data-copycode>Copy result code</button></div>
