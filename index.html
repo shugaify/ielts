@@ -396,6 +396,9 @@ try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.
 if(window.claude?.hot?.data?.v===1)S=Object.assign(fresh(),window.claude.hot.data);
 if(CFG.signed)S.mode=CFG.mode==='exam'?'exam':'practice';
 const examLocked=CFG.signed;
+{/* a finished attempt is not shown again later: next student starts clean (teacher data kept) */
+  const fin=S.finishedAt||(S.sent?1:0);
+  if(S.started&&fin&&(Date.now()-fin>60*60*1000||S.cfgKey!==CFGKEY)){const keep={pasted:S.pasted,marks:S.marks,tset:S.tset,recLinks:S.recLinks,srcText:S.srcText};S=Object.assign(fresh(),keep);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}
 if(S.cfgKey!==CFGKEY){for(const k in DEF){if(!S.done[k])S.tl[k]=CFG.min[k]*60;delete S['warned'+k]}S.cfgKey=CFGKEY}
 if(S.view&&SECS.some(x=>x.k===S.view)&&!CFG.min[S.view])S.view='start';
 S.tset=S.tset||{min:{...CFG.min},mode:CFG.mode,inbox:CFG.inbox,nopaste:!!CFG.nopaste};
@@ -847,7 +850,7 @@ function showCode(sub){
 
 async function finishFlow(k){
   if(k==='L')stopAudio();if(k==='S')await recStop();save();
-  const nx=nextOf(k);go(nx);
+  const nx=nextOf(k);if(nx==='results'&&ON.every(x=>S.done[x.k])&&!S.finishedAt)S.finishedAt=Date.now();go(nx);
   if(nx==='results'&&ON.every(x=>S.done[x.k])&&!S.sent&&S.name.trim()&&(CFG.inbox||CAP.db))send();
 }
 /* ================= VOICE RECORDING (speaking) ================= */
