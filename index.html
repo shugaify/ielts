@@ -243,6 +243,28 @@ textarea{min-height:120px;resize:vertical;line-height:1.6}
 .qrurl{font-size:13px;color:#5b5b66;overflow-wrap:anywhere;margin:4px 0}
 .qrcred{font:500 15px Tajawal,Tahoma,sans-serif;color:#5b5b66;margin:6px 0 14px}
 .qrcard .btn{color:#151515;background:#fff;border-color:#151515}
+.rh{font-size:22px;margin:0 0 6px}
+.hq{border-top:1px solid var(--line);padding:12px 0}
+.hq p{margin:4px 0;font-size:15px}
+.hqh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hqp{font-weight:600}
+.ev{font-family:"Source Serif 4",Georgia,serif;font-style:italic;font-size:14px;color:var(--mute);border-left:3px solid var(--hl);padding-left:10px}
+.pb{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.pbt{height:12px;background:var(--panel);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.pbt i{display:block;height:100%}
+.pbt i.lo,.qgrid .lo{background:var(--bad)}
+.pbt i.md,.qgrid .md{background:var(--hl)}
+.pbt i.hi,.qgrid .hi{background:var(--ok)}
+.pbn{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.qgrid{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.qgrid span{min-width:34px;height:28px;display:grid;place-items:center;border-radius:4px;font-size:12px;font-weight:700;color:#fff;padding:0 4px}
+.qgrid .md{color:#2a2200}
+.corr{background:var(--panel)}
+.corr ol{margin:0 0 10px;padding-left:22px}
+.corr li{margin:8px 0;font-size:15px}
+.corr .bad{color:var(--bad);font-weight:600}
+.corr .good{color:var(--ok);font-weight:600}
+@media(max-width:600px){.pb{grid-template-columns:minmax(0,1fr) 3.2em}.pb .pbt{grid-column:1/-1;order:3}}
 .chip{display:inline-block;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;margin:2px 0;line-height:1.35}
 .chip.hi{background:var(--bad);color:#fff}
 .chip.mid{background:var(--hl);color:#2a2200}
@@ -436,13 +458,13 @@ use('dictation').then(d=>{CAP.dict=d;if(!d)return;document.body.classList.add('h
   d.onState(({state})=>{document.querySelectorAll('.mic').forEach(b=>b.setAttribute('aria-pressed',state==='listening'&&b.dataset.t===dictTarget?'true':'false'))});
 }catch(e){}});
 let TEACH=CFG.teacher&&!CFG.student;
-use('user').then(async u=>{CAP.user=u;if(!u||CFG.student)return;let ok=false;try{ok=(await u.isOwner())||(await u.canEdit())}catch(e){}if(ok&&!TEACH){TEACH=true;nav();if(S.view==='teacher')render();if(CAP.mcp&&S.view==='teacher'&&!sheetState.auto){sheetState.auto=true;loadSheet(true)}}});
-use('mcp').then(m=>{CAP.mcp=m;if(m)document.body.classList.add('has-mcp');if(m&&S.view==='teacher'&&TEACH&&!sheetState.auto){sheetState.auto=true;loadSheet(true)}});
+use('user').then(async u=>{CAP.user=u;if(!u||CFG.student)return;let ok=false;try{ok=(await u.isOwner())||(await u.canEdit())}catch(e){}if(ok&&!TEACH){TEACH=true;nav();if(S.view==='teacher')render();if(CAP.mcp&&(S.view==='teacher'||S.view==='report')&&!sheetState.auto){sheetState.auto=true;loadSheet(true)}}});
+use('mcp').then(m=>{CAP.mcp=m;if(m)document.body.classList.add('has-mcp');if(m&&(S.view==='teacher'||S.view==='report')&&TEACH&&!sheetState.auto){sheetState.auto=true;loadSheet(true)}});
 use('db').then(d=>{CAP.db=d;if(S.view==='teacher')teacherSub()});
 
 /* ================= NAV / CLOCK ================= */
 function nav(){
-  const items=[...ON.map(s=>[s.k,s.name]),['results','Results'],...(TEACH?[['teacher','Teacher']]:[])];
+  const items=[...ON.map(s=>[s.k,s.name]),['results','Results'],...(TEACH?[['teacher','Teacher'],['report','Report']]:[])];
   $('#nav').innerHTML=`<button data-go="start" aria-current="${S.view==='start'}">Start</button>`+items.map(([k,n])=>`<button data-go="${k}" aria-current="${S.view===k}">${n}${S.done[k]?'<span class="d">✓</span>':''}</button>`).join('');
   $('#modePill').textContent=practice()?'Practice · hints on':'Exam · no hints';
   const c=$('#clock'),sec=SECS.find(s=>s.k===S.view);
@@ -758,10 +780,10 @@ function vTeacher(){
 /* ================= RENDER ================= */
 function render(){
   const v=S.view,app=$('#app');
-  app.innerHTML=v==='L'?vListen():v==='R'?vRead():v==='W'?vWrite():v==='S'?vSpeak():v==='results'?vResults():v==='teacher'?vTeacher():vStart();
+  app.innerHTML=v==='L'?vListen():v==='R'?vRead():v==='W'?vWrite():v==='S'?vSpeak():v==='results'?vResults():v==='teacher'?vTeacher():v==='report'?vReport():vStart();
   nav();
 }
-function go(v){if(recNow)recStop();if(v==='teacher'&&CAP.mcp&&TEACH&&!sheetState.auto){sheetState.auto=true;setTimeout(()=>loadSheet(true),50)}S.view=v;save();render();window.scrollTo({top:0})}
+function go(v){if(recNow)recStop();if((v==='teacher'||v==='report')&&CAP.mcp&&TEACH&&!sheetState.auto){sheetState.auto=true;setTimeout(()=>loadSheet(true),50)}S.view=v;save();render();window.scrollTo({top:0})}
 
 /* ================= AUDIO ================= */
 function tapeLine(i){
@@ -958,7 +980,7 @@ Return ONLY JSON: {"w1":{"TA":n,"CC":n,"LR":n,"GRA":n,"band":n,"note":"..."}|nul
   try{const res=await askJSON(prompt);if(!res||typeof res!=='object')throw 0;m.ai=res;save();if(!quiet)rerenderT();return true}
   catch(e){m.ai={err:e&&e.code==='rate_limited'?'Too many requests just now. Try again in a minute.':e&&e.code==='not_granted'?'AI marking is turned off for this page.':'Marking failed. Try again.'};save();if(!quiet)rerenderT();return false}
 }
-const rerenderT=()=>{if(S.view!=='teacher')return;const y=window.scrollY;render();window.scrollTo({top:y})};
+const rerenderT=()=>{if(S.view!=='teacher'&&S.view!=='report')return;const y=window.scrollY;render();window.scrollTo({top:y})};
 async function aiMarkAll(){
   if(markBusy||!CAP.sample)return;markBusy=true;
   const todo=allRows().filter(r=>{const a=((S.marks||{})[mkey(r)]||{}).ai;return !a||a.err});
@@ -1020,6 +1042,90 @@ function sheetPanel(){
   <details style="margin-top:10px"><summary class="mute" style="cursor:pointer;font-size:14px">Sheet link</summary><input type="text" data-tsheet value="${esc(S.tset.sheet||'https://docs.google.com/spreadsheets/d/'+SHEET_DEFAULT+'/edit')}" spellcheck="false" style="margin-top:6px"></details></div>`;
 }
 
+/* ================= CLASS REPORT ================= */
+const TYPE_NAME={gap:'Completion (write the word)',mcq:'Multiple choice',tf:'True / False / Not Given',head:'Matching headings'};
+let sampleOn=false,repOpen=null;
+function tookSec(r,k){if(r.progress){if(r.progress==='Finished')return !r.min||+r.min[k]>0;return r.progress.indexOf(NAMES[k])>=0}return k==='L'?!!r.L:k==='R'?!!r.R:(!r.min||+r.min[k]>0)}
+const isOk=(q,v)=>v!=null&&v!==''&&(q.t==='gap'?q.a.some(x=>norm(x)===norm(v)):v===q.a);
+const showAns=(q,v)=>{if(v==null||v==='')return '(blank)';if(q.t==='mcq'){const i='ABCD'.indexOf(v);return v+(i>=0?' — '+q.o[i]:'')}if(q.t==='head'){const i=ROM.indexOf(v);return v+(i>=0?' — '+HEADS[i]:'')}return v};
+const evidence=q=>q.k[0]==='L'?q.loc.map(i=>q.part.lines[i][1]).join(' '):'Paragraph '+q.loc+' of “'+q.ps.title+'”';
+function reportRows(){
+  const src=sampleOn?sampleClass():allRows(),latest=new Map();
+  src.forEach(r=>{const n=(r.name||'').trim().toLowerCase();if(!latest.has(n)||(latest.get(n).upd||latest.get(n).at)<(r.upd||r.at))latest.set(n,r)});
+  return [...latest.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+}
+function analyse(rows){
+  return [...LQ,...RQ].map(q=>{let n=0,ok=0;const wrong={};
+    rows.forEach(r=>{if(!tookSec(r,q.k[0]))return;n++;const v=r.ans&&r.ans[q.k];if(isOk(q,v))ok++;else{const key=showAns(q,q.t==='gap'&&v?norm(v):v);wrong[key]=(wrong[key]||0)+1}});
+    return {q,n,ok,pct:n?ok/n:null,wrong:Object.entries(wrong).sort((a,b)=>b[1]-a[1])}});
+}
+const avg=a=>{const v=a.filter(x=>x!=null&&!isNaN(x));return v.length?v.reduce((s,x)=>s+ +x,0)/v.length:null};
+const pctBar=(p,lab)=>`<div class="pb"><span class="pbl">${lab}</span><span class="pbt"><i style="width:${Math.round((p||0)*100)}%" class="${p<.5?'lo':p<.75?'md':'hi'}"></i></span><span class="pbn">${p==null?'—':Math.round(p*100)+'%'}</span></div>`;
+function studentFeedback(r){
+  const e=eff(r),f=x=>x==null?'—':Number(x).toFixed(1),lines=[];
+  lines.push('IELTS Mock Test – '+(r.name||'')+(r.cls?' ('+r.cls+')':''));
+  lines.push(['L','R'].filter(k=>tookSec(r,k)).map(k=>NAMES[k]+' '+f(r[k]&&r[k].band)+' ('+(r[k]?r[k].raw+'/'+r[k].of:'')+')').concat(e.W.v!=null?['Writing '+f(e.W.v)]:[],e.Sp.v!=null?['Speaking '+f(e.Sp.v)]:[],e.O!=null?['Overall '+f(e.O)]:[]).join(' · '));
+  const wrong=[...LQ,...RQ].filter(q=>tookSec(r,q.k[0])&&!isOk(q,r.ans&&r.ans[q.k]));
+  if(wrong.length){lines.push('','Corrections:');wrong.forEach(q=>lines.push((q.k[0]==='L'?'Listening':'Reading')+' Q'+q.n+' ('+q.p.replace('___','…')+'): you wrote '+showAns(q,r.ans&&r.ans[q.k])+' → correct: '+ansText(q)+'. Tip: '+q.h))}
+  const m=((S.marks||{})[mkey(r)]||{}).ai||{};
+  if(m.w1&&m.w1.note)lines.push('','Writing Task 1: '+m.w1.note);
+  if(m.w2&&m.w2.note)lines.push('Writing Task 2: '+m.w2.note);
+  if(m.sp&&m.sp.note)lines.push('Speaking: '+m.sp.note);
+  lines.push('','Prepared by Dr. Othman Mohammed Al-Shuqaifi');
+  return lines.join('\n');
+}
+function vReport(){
+  if(!TEACH)return `<div class="wrap"><h1>Teacher page</h1><p class="mute">This part is only for the teacher.</p></div>`;
+  const rows=reportRows(),A=analyse(rows),f=x=>x==null?'—':Number(x).toFixed(1);
+  if(!rows.length)return `<div class="wrap"><div class="secHead"><div><h1>Class report</h1><p class="mute" style="margin:6px 0 0">No results yet. ${CAP.mcp?'Results load from your Google Sheet when you open this page.':'Load results in the Teacher tab first.'}</p></div></div>
+    <div class="panel"><p style="margin:0 0 12px">See what the report looks like with a made-up class of eight students. Nothing is saved.</p><div class="row"><button class="btn pri" data-sample>Preview with a sample class</button>${CAP.mcp?'<button class="btn" data-loadsheet>Load results now</button>':''}</div></div></div>`;
+  const E=rows.map(eff),sec=[['Listening',avg(rows.map(r=>tookSec(r,'L')&&r.L?r.L.band:null))],['Reading',avg(rows.map(r=>tookSec(r,'R')&&r.R?r.R.band:null))],['Writing',avg(E.map(e=>e.W.v))],['Speaking',avg(E.map(e=>e.Sp.v))],['Overall',avg(E.map(e=>e.O))]];
+  const done=rows.filter(r=>!r.progress||r.progress==='Finished').length;
+  const hard=A.filter(x=>x.n&&x.pct<1).sort((a,b)=>a.pct-b.pct||b.n-a.n).slice(0,8);
+  const types={};A.forEach(x=>{if(!x.n)return;const k=(x.q.k[0]==='L'?'Listening · ':'Reading · ')+TYPE_NAME[x.q.t];types[k]=types[k]||{n:0,ok:0};types[k].n+=x.n;types[k].ok+=x.ok});
+  const weakType=Object.entries(types).map(([k,v])=>[k,v.ok/v.n]).sort((a,b)=>a[1]-b[1]);
+  return `<div class="wrap" id="report"><div class="secHead"><div><h1>Class report</h1><p class="mute" style="margin:6px 0 0">${rows.length} student${rows.length>1?'s':''} · ${done} finished${rows.length-done?' · '+(rows.length-done)+' still in progress':''}${sampleOn?' · <b style="color:var(--red)">sample class, not real students</b>':''}</p></div>
+   <div class="row">${sampleOn?'<button class="btn sm" data-sample>Hide sample class</button>':''}${CAP.mcp&&!sampleOn?'<button class="btn sm" data-loadsheet>Refresh from sheet</button>':''}<button class="btn sm" data-repdl>Download report</button></div></div>
+  <div class="score" style="grid-template-columns:repeat(5,minmax(0,1fr))">${sec.map(([n,v],i)=>`<div class="${i===4?'ov':''}"><small>Class average · ${n}</small><b>${f(v)}</b></div>`).join('')}</div>
+  <div class="task" style="margin-bottom:26px"><div><h2 class="rh">Hardest questions</h2><p class="mute" style="margin:0 0 10px;font-size:15px">Sorted by how many students got them right. Use these to plan the next lesson.</p>
+   ${hard.length?hard.map(x=>`<div class="hq"><div class="hqh"><span class="chip ${x.pct<.5?'hi':x.pct<.75?'mid':'lo'}">${Math.round(x.pct*100)}% right</span><b>${x.q.k[0]==='L'?'Listening':'Reading'} Q${x.q.n}</b><span class="mute">${esc(TYPE_NAME[x.q.t])}</span></div>
+     <p class="hqp">${esc(x.q.p.replace('___','……'))}</p>
+     <p><b>Correct:</b> ${esc(ansText(x.q))}${x.wrong.length?` · <b>Common wrong answers:</b> ${x.wrong.slice(0,3).map(([a,c])=>esc(a)+' ('+c+')').join(', ')}`:''}</p>
+     <p class="mute"><b>Why students miss it:</b> ${esc(x.q.h)}</p><p class="ev">${esc(evidence(x.q))}</p></div>`).join(''):'<p>Every question was answered correctly by everyone.</p>'}</div>
+   <div><h2 class="rh">Skills to practise</h2><p class="mute" style="margin:0 0 10px;font-size:15px">Percentage of correct answers by question type, weakest first.</p>
+   ${weakType.map(([k,p])=>pctBar(p,esc(k))).join('')}
+   <h2 class="rh" style="margin-top:22px">Every question</h2>
+   <div class="qgrid">${A.filter(x=>x.n).map(x=>`<span class="${x.pct<.5?'lo':x.pct<.75?'md':'hi'}" title="${esc((x.q.k[0]==='L'?'Listening':'Reading')+' Q'+x.q.n+': '+Math.round(x.pct*100)+'% right')}">${x.q.k[0]}${x.q.n}</span>`).join('')}</div>
+   <p class="mute" style="font-size:13px">Red: under half the class right · yellow: under three quarters · green: three quarters or more.</p></div></div>
+  <h2 class="rh">Students</h2>
+  <div class="tbl"><table><thead><tr><th>Student</th><th class="n">Listening</th><th class="n">Reading</th><th class="n">Writing</th><th class="n">Speaking</th><th class="n">Overall</th><th class="n">Mistakes</th><th></th></tr></thead><tbody>
+  ${rows.map((r,i)=>{const e=E[i],wrong=[...LQ,...RQ].filter(q=>tookSec(r,q.k[0])&&!isOk(q,r.ans&&r.ans[q.k])),open=repOpen===mkey(r);
+    return `<tr class="${open?'sel':''}"><td><b>${esc(r.name||'No name')}</b><br><span class="mute" style="font-size:13px">${esc(r.cls||'')}${r.progress&&r.progress!=='Finished'?' · in progress':''}</span></td><td class="n">${tookSec(r,'L')&&r.L?f(r.L.band)+'<br><small class="mute">'+r.L.raw+'/'+r.L.of+'</small>':'—'}</td><td class="n">${tookSec(r,'R')&&r.R?f(r.R.band)+'<br><small class="mute">'+r.R.raw+'/'+r.R.of+'</small>':'—'}</td><td class="n">${f(e.W.v)}</td><td class="n">${f(e.Sp.v)}</td><td class="n"><b>${f(e.O)}</b></td><td class="n">${wrong.length}</td><td><button class="btn sm" data-repopen="${esc(mkey(r))}">${open?'Close':'Corrections'}</button></td></tr>
+    ${open?`<tr><td colspan="8" class="corr">${wrong.length?`<ol>${wrong.map(q=>`<li><b>${q.k[0]==='L'?'Listening':'Reading'} Q${q.n}</b> ${esc(q.p.replace('___','……'))}<br><span class="bad">Wrote: ${esc(showAns(q,r.ans&&r.ans[q.k]))}</span> → <span class="good">Correct: ${esc(ansText(q))}</span><br><span class="mute">${esc(q.h)}</span></li>`).join('')}</ol>`:'<p>No mistakes in Listening and Reading.</p>'}
+      ${(()=>{const m=((S.marks||{})[mkey(r)]||{}).ai||{};return [['Writing Task 1',m.w1],['Writing Task 2',m.w2],['Speaking',m.sp]].filter(([,x])=>x&&x.note).map(([l,x])=>`<p><b>${l} (${esc(x.band)}):</b> ${esc(x.note)}</p>`).join('')})()}
+      <button class="btn sm pri" data-repcopy="${esc(mkey(r))}">Copy feedback for this student</button> <span class="mute" style="font-size:13px">Paste it into WeChat or Madrasati.</span></td></tr>`:''}`}).join('')}
+  </tbody></table></div></div>`;
+}
+function sampleClass(){
+  let s=12345;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  const names=['Ahmed Saleh','Faisal Omar','Khalid Nasser','Mohammed Ali','Omar Yousef','Saad Fahad','Turki Hamad','Yazeed Saud'];
+  const trap={L3:'15',L6:'wednesday',L1:'hartly',L12:'students',L14:'bar chart',L15:'end of month',R7:'nectar',R10:'expensive',R19:'learning',R6:'bare'};
+  return names.map((n,i)=>{const ab=.45+i*.06,ans={};
+    [...LQ,...RQ].forEach(q=>{const d=q.k==='L3'||q.k==='L6'||q.k==='R3'||q.k==='R5'||q.k==='R14'?.35:0;
+      if(rnd()<ab-d)ans[q.k]=q.t==='gap'?q.a[0]:q.a;else if(rnd()<.85)ans[q.k]=q.t==='gap'?(trap[q.k]||'no idea'):optsOf(q).filter(x=>x!==q.a)[Math.floor(rnd()*(optsOf(q).length-1))]});
+    const lr=LQ.filter(q=>isOk(q,ans[q.k])).length,rr=RQ.filter(q=>isOk(q,ans[q.k])).length;
+    const W=[4.5,5,5,5.5,5.5,6,6,6.5][i],Sb=[5,5,5.5,5.5,6,6,6.5,7][i],L=band(lr,LQ.length,LBANDS),Rb=band(rr,RQ.length,RBANDS);
+    return {name:n,cls:'Sample 12A',at:1700000000000+i,upd:1700000000000+i,mode:'exam',progress:'Finished',min:{L:15,R:30,W:60,S:14},L:{raw:lr,of:LQ.length,band:L},R:{raw:rr,of:RQ.length,band:Rb},W,S:Sb,O:roundI((L+Rb+W+Sb)/4),wb:{w1:W,w2:W},ans,hint:{}}});
+}
+async function reportDownload(){
+  const el=$('#report');if(!el)return;
+  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
+  const html='<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IELTS class report</title><style>'+css+' .row button,[data-repopen],[data-repcopy],[data-repdl],[data-loadsheet],[data-sample]{display:none!important}</style></head><body><main class="band">'+el.outerHTML+'</main><footer class="credit"><p dir="rtl" lang="ar" style="margin:0">إعداد وبرمجة: <b>الدكتور عثمان محمد الشقيفي</b></p></footer></body></html>';
+  const name='IELTS-class-report-'+new Date().toLocaleDateString('en-CA')+'.html',dl=await use('downloads');
+  if(dl){try{await dl.save({filename:name,data:html});toast('Saved '+name);return}catch(e){if(e&&e.code&&/declin|cancel/i.test(e.code))return}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Saved '+name)}catch(e){toast('This browser blocked the download.')}
+}
+
 /* ================= EVENTS ================= */
 const app=$('#app');
 document.addEventListener('click',e=>{
@@ -1045,6 +1151,10 @@ document.addEventListener('click',e=>{
   if('qrbig' in d){qrBig();return}
   if('qrdl' in d){qrSave();return}
   if('loadsheet' in d){loadSheet(true);return}
+  if('sample' in d){sampleOn=!sampleOn;repOpen=null;render();return}
+  if(d.repopen){repOpen=repOpen===d.repopen?null:d.repopen;const y=window.scrollY;render();window.scrollTo({top:y});return}
+  if(d.repcopy){const r=reportRows().find(x=>mkey(x)===d.repcopy);if(r){const t=studentFeedback(r);navigator.clipboard?.writeText(t).then(()=>toast('Feedback copied. Paste it into WeChat or Madrasati.'),()=>toast('Copy was blocked by the browser.'))}return}
+  if('repdl' in d){reportDownload();return}
   if('dlfile' in d){studentFile();return}
   if(d.pair){tPair=tPair===+d.pair?null:+d.pair;const y=window.scrollY;render();window.scrollTo({top:y});return}
   if('runsrc' in d){origCache.key='';const y=window.scrollY;render();window.scrollTo({top:y});toast(S.srcText.trim()?'Checked every essay against your source.':'Paste a source first.');return}
@@ -1228,8 +1338,8 @@ Return ONLY JSON: {"level":"low"|"medium"|"high","reasons":["2-4 short, specific
     else if(S.pending)sendPart();
   }
 })();
-if(location.hash==='#teacher')S.view='teacher';
-if(CFG.student&&S.view==='teacher')S.view='start';
+if(location.hash==='#teacher')S.view='teacher';if(location.hash==='#report')S.view='report';
+if(CFG.student&&(S.view==='teacher'||S.view==='report'))S.view='start';
 render();
 }
 </script>
