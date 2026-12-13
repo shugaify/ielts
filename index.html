@@ -361,25 +361,25 @@ const CFG={mode:'',min:{...DEF},inbox:'',student:false,teacher:false,signed:fals
 /* settings links are signed so students cannot change the time or mode by editing them */
 const SALT='ielts·mock·7Qf2#Kd9·shugaify';
 const cyrb=str=>{let h1=0xdeadbeef^7,h2=0x41c6ce57^7;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
-const payload=(mode,min,np)=>(mode==='exam'?'x':'p')+'l'+(+min.L||0)+'r'+(+min.R||0)+'w'+(+min.W||0)+'s'+(+min.S||0)+(np?'n':'');
+const payload=(mode,min,np,one)=>(mode==='exam'?'x':'p')+'l'+(+min.L||0)+'r'+(+min.R||0)+'w'+(+min.W||0)+'s'+(+min.S||0)+(np?'n':'')+(one?'o':'');
 const sigOf=pl=>cyrb(SALT+pl).slice(0,8);
 const clampMin=v=>Math.max(0,Math.min(240,Math.round(+v||0)));
 try{const c=JSON.parse(document.getElementById('cfg').textContent||'{}');
   if(typeof c.inbox==='string'&&/^https:\/\//.test(c.inbox))CFG.inbox=c.inbox;
   if(c.student)CFG.student=true;if(c.teacher)CFG.teacher=true;
-  if(c.min){const min={};for(const k in DEF)min[k]=clampMin(c.min[k]);const pl=payload(c.mode,min,c.nopaste);
-    if(c.sig===sigOf(pl)){CFG.min=min;CFG.mode=c.mode==='exam'?'exam':'';CFG.nopaste=!!c.nopaste;CFG.signed=true}else if(c.sig)CFG.bad=true}
+  if(c.min){const min={};for(const k in DEF)min[k]=clampMin(c.min[k]);const pl=payload(c.mode,min,c.nopaste,c.one);
+    if(c.sig===sigOf(pl)){CFG.min=min;CFG.mode=c.mode==='exam'?'exam':'';CFG.nopaste=!!c.nopaste;CFG.one=!!c.one;CFG.signed=true}else if(c.sig)CFG.bad=true}
 }catch(e){}
-{const h=location.hash.slice(1),m=h.match(/^([xp])l(\d{1,3})r(\d{1,3})w(\d{1,3})s(\d{1,3})(n?)-([a-z0-9]{4,10})$/);
-  if(m){const min={L:clampMin(m[2]),R:clampMin(m[3]),W:clampMin(m[4]),S:clampMin(m[5])},mode=m[1]==='x'?'exam':'',np=!!m[6];
-    if(m[7]===sigOf(payload(mode,min,np))){CFG.min=min;CFG.mode=mode;CFG.nopaste=np;CFG.signed=true;CFG.bad=false}else CFG.bad=true}
+{const h=location.hash.slice(1),m=h.match(/^([xp])l(\d{1,3})r(\d{1,3})w(\d{1,3})s(\d{1,3})(n?)(o?)-([a-z0-9]{4,10})$/);
+  if(m){const min={L:clampMin(m[2]),R:clampMin(m[3]),W:clampMin(m[4]),S:clampMin(m[5])},mode=m[1]==='x'?'exam':'',np=!!m[6],one=!!m[7];
+    if(m[8]===sigOf(payload(mode,min,np,one))){CFG.min=min;CFG.mode=mode;CFG.nopaste=np;CFG.one=one;CFG.signed=true;CFG.bad=false}else CFG.bad=true}
   else if(/^(exam|t)-|^[xp]l\d/.test(h))CFG.bad=true}
 if(Object.values(CFG.min).every(v=>!v))Object.assign(CFG.min,DEF);
 const SECS=[{k:'L',name:'Listening'},{k:'R',name:'Reading'},{k:'W',name:'Writing'},{k:'S',name:'Speaking'}].map(x=>({...x,mins:CFG.min[x.k]}));
 const ON=SECS.filter(x=>x.mins>0);
 const ALL4=ON.length===4;
 const nextOf=k=>{const i=ON.findIndex(x=>x.k===k);return ON[i+1]?.k||'results'};
-const CFGKEY=JSON.stringify([CFG.min,CFG.mode]);
+const CFGKEY=JSON.stringify([CFG.min,CFG.mode,!!CFG.one]);
 const INTEG0=()=>({w1:{typed:0,pasted:0,pastes:0,big:0},w2:{typed:0,pasted:0,pastes:0,big:0},sp:{pasted:0,pastes:0},away:0,awayS:0});
 
 /* number questions */
@@ -398,11 +398,11 @@ if(CFG.signed)S.mode=CFG.mode==='exam'?'exam':'practice';
 const examLocked=CFG.signed;
 {/* a finished attempt is not shown again later: next student starts clean (teacher data kept) */
   const fin=S.finishedAt||(S.sent?1:0);
-  if(S.started&&fin&&(Date.now()-fin>60*60*1000||S.cfgKey!==CFGKEY)){const keep={pasted:S.pasted,marks:S.marks,tset:S.tset,recLinks:S.recLinks,srcText:S.srcText};S=Object.assign(fresh(),keep);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}
-if(S.cfgKey!==CFGKEY){for(const k in DEF){if(!S.done[k])S.tl[k]=CFG.min[k]*60;delete S['warned'+k]}S.cfgKey=CFGKEY}
+  if(S.started&&fin&&(Date.now()-fin>60*60*1000||S.cfgKey!==CFGKEY)){const keep={pasted:S.pasted,marks:S.marks,tset:S.tset,recLinks:S.recLinks,srcText:S.srcText};S=Object.assign(fresh(),keep);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{indexedDB.deleteDatabase('ieltsRec')}catch(e){}}}
+if(S.cfgKey!==CFGKEY){for(const k in DEF){if(!S.done[k]){S.tl[k]=CFG.min[k]*60;if(S.secStart)delete S.secStart[k]}delete S['warned'+k]}S.cfgKey=CFGKEY}
 if(S.view&&SECS.some(x=>x.k===S.view)&&!CFG.min[S.view])S.view='start';
 S.tset=S.tset||{min:{...CFG.min},mode:CFG.mode,inbox:CFG.inbox,nopaste:!!CFG.nopaste};
-S.integ=S.integ||INTEG0();S.rec=S.rec||{};S.marks=S.marks||{};S.srcText=S.srcText||'';
+S.integ=S.integ||INTEG0();if(S.started&&!S.aid){S.aid=Date.now().toString(36)+Math.random().toString(36).slice(2);S.t0=S.t0||Date.now()}S.rec=S.rec||{};S.marks=S.marks||{};S.srcText=S.srcText||'';
 let saveT=0;
 const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},300)};
 try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
@@ -450,7 +450,9 @@ function nav(){
 }
 setInterval(()=>{
   const k=S.view;if(!SECS.some(s=>s.k===k)||S.done[k]||!S.started)return;
-  if(S.tl[k]>0){S.tl[k]--;save()}
+  if(CFG.one){S.secStart=S.secStart||{};S.secBudget=S.secBudget||{};if(!S.secStart[k]){S.secStart[k]=Date.now();S.secBudget[k]=S.tl[k]}
+    const left=Math.max(0,S.secBudget[k]-Math.floor((Date.now()-S.secStart[k])/1000));if(left!==S.tl[k]){S.tl[k]=left;save()}}
+  else if(S.tl[k]>0){S.tl[k]--;save()}
   const c=$('#clock');if(c){c.textContent=mmss(S.tl[k]);c.classList.toggle('low',S.tl[k]<120)}
   if(S.tl[k]===0&&!S['warned'+k]){S['warned'+k]=1;
     if(!practice()){S.done[k]=true;toast('Time is up. This section is now closed.',5000);finishFlow(k)}
@@ -502,7 +504,7 @@ function vStart(){
         <button class="mode" data-mode="practice" aria-pressed="${practice()}" ${examLocked?'disabled':''}><b>Practice</b><span>Hints on, replay the audio, timer keeps running past zero.</span></button>
         <button class="mode" data-mode="exam" aria-pressed="${!practice()}" ${examLocked?'disabled':''}><b>Exam</b><span>Like the real test: audio plays once, no hints, sections close when time ends.</span></button>
       </div>
-      ${CFG.bad?'<p style="margin:0;font-size:15px;color:var(--bad);font-weight:600">This test link has been changed and is not valid. Ask your teacher for the correct link.</p>':examLocked?`<p class="mute" style="margin:0;font-size:14px">Your teacher has set this test to ${CFG.mode==='exam'?'exam':'practice'} mode${CFG.nopaste?', with pasting turned off':''}.</p>`:''}
+      ${CFG.bad?'<p style="margin:0;font-size:15px;color:var(--bad);font-weight:600">This test link has been changed and is not valid. Ask your teacher for the correct link.</p>':examLocked?`<p class="mute" style="margin:0;font-size:14px">Your teacher has set this test to ${CFG.mode==='exam'?'exam':'practice'} mode${CFG.nopaste?', with pasting turned off':''}. ${CFG.one?'Do it in one sitting: once a section starts, its clock keeps running even if you close the page.':'You can stop and come back later on this device: your answers are saved and the clock pauses while the page is closed.'}</p>`:''}
       <p style="margin:0;font-size:15px"><b>Total time: ${ON.reduce((a,x)=>a+x.mins,0)} minutes</b> · ${ON.map(x=>x.name+' '+x.mins).join(' · ')}</p>
       <div class="row"><button class="btn pri" data-begin="${(ON.find(x=>!S.done[x.k])||ON[0]).k}">${S.started?'Continue the test':ALL4?'Start full test':'Start the test'}</button>${S.started?'<button class="btn" data-reset>Start a new attempt</button>':''}</div>
     </div>
@@ -611,7 +613,8 @@ function scores(){
 function buildSub(){
   const sc=scores();
   const on=k=>!!CFG.min[k];
-  return {v:1,name:S.name,cls:S.cls,at:Date.now(),mode:S.mode,min:CFG.min,set:{signed:CFG.signed,np:!!CFG.nopaste},L:on('L')?{raw:sc.lr,of:LQ.length,band:sc.L}:null,R:on('R')?{raw:sc.rr,of:RQ.length,band:sc.R}:null,W:on('W')?sc.W:null,S:on('S')?sc.Sp:null,O:sc.O,hints:hintTotal(),integ:S.integ,rec:S.rec||{},ans:S.ans,hint:S.hint,w:S.w,wb:{w1:S.wfb.w1?.band??S.wself.w1??null,w2:S.wfb.w2?.band??S.wself.w2??null},sp:S.s};
+  const prog=ON.filter(x=>S.done[x.k]).map(x=>x.name);
+  return {v:1,aid:S.aid||'',upd:Date.now(),progress:ON.every(x=>S.done[x.k])?'Finished':(prog.length?'Done: '+prog.join(', '):'Started'),name:S.name,cls:S.cls,at:S.t0||Date.now(),mode:S.mode,min:CFG.min,set:{signed:CFG.signed,np:!!CFG.nopaste},L:on('L')?{raw:sc.lr,of:LQ.length,band:sc.L}:null,R:on('R')?{raw:sc.rr,of:RQ.length,band:sc.R}:null,W:on('W')?sc.W:null,S:on('S')?sc.Sp:null,O:sc.O,hints:hintTotal(),integ:S.integ,rec:S.rec||{},ans:S.ans,hint:S.hint,w:S.w,wb:{w1:S.wfb.w1?.band??S.wself.w1??null,w2:S.wfb.w2?.band??S.wself.w2??null},sp:S.s};
 }
 const enc=o=>'IELTS1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const dec=s=>{try{const m=String(s).trim().match(/^IELTS1:([A-Za-z0-9+/=]+)/);return m?JSON.parse(decodeURIComponent(escape(atob(m[1])))):null}catch(e){return null}};
@@ -663,9 +666,9 @@ function allRows(){
 }
 const KS=['L','R','W','S'],NAMES={L:'Listening',R:'Reading',W:'Writing',S:'Speaking'};
 const tTotal=()=>KS.reduce((a,k)=>a+(+S.tset.min[k]||0),0);
-const hashOf=t=>{const pl=payload(t.mode,t.min,t.nopaste);return '#'+pl+'-'+sigOf(pl)};
+const hashOf=t=>{const pl=payload(t.mode,t.min,t.nopaste,t.one);return '#'+pl+'-'+sigOf(pl)};
 const qrSVG=txt=>{try{const q=qrcode(0,'M');q.addData(txt);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){return ''}};
-const qrCaption=t=>tTotalOf(t)+' minutes · '+(t.mode==='exam'?'Exam mode':'Practice mode')+(t.nopaste?' · no pasting':'')+' · '+KS.filter(k=>+t.min[k]>0).map(k=>NAMES[k]+' '+t.min[k]).join(', ');
+const qrCaption=t=>tTotalOf(t)+' minutes · '+(t.mode==='exam'?'Exam mode':'Practice mode')+(t.nopaste?' · no pasting':'')+(t.one?' · one sitting':'')+' · '+KS.filter(k=>+t.min[k]>0).map(k=>NAMES[k]+' '+t.min[k]).join(', ');
 const tTotalOf=t=>KS.reduce((a,k)=>a+(+t.min[k]||0),0);
 function qrBig(){
   const t=S.tset,ov=document.createElement('div');ov.className='qrbig';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Test QR code');
@@ -698,6 +701,7 @@ function settingsHTML(){
   <div class="row" style="margin-top:12px">${['10','25','45','60','90','119'].map(n=>`<button class="btn sm" data-tpreset="${n}">${n==='119'?'Full length':n+' min'}</button>`).join('')}</div>
   <div class="modes" style="margin-top:16px"><button class="mode" data-tmode="" aria-pressed="${t.mode!=='exam'}"><b>Practice</b><span>Students may use hints and replay audio.</span></button><button class="mode" data-tmode="exam" aria-pressed="${t.mode==='exam'}"><b>Exam</b><span>No hints; sections close and move on when time ends.</span></button></div>
   <label class="opt" style="margin-top:14px;border:0;padding:6px 0"><input type="checkbox" data-tnopaste ${t.nopaste?'checked':''}><span><b>Block copy and paste</b> in Writing and Speaking. Students must type their answers.</span></label>
+  <label class="opt" style="border:0;padding:6px 0"><input type="checkbox" data-tone ${t.one?'checked':''}><span><b>One sitting:</b> once a section starts, its clock keeps running even if the student closes the page. Leave this off to let students finish over several sessions (the clock pauses while the page is closed).</span></label>
   <label class="field" style="margin-top:10px"><span style="font-weight:600;font-size:14px">Results inbox link (optional)</span><input type="text" id="tinbox" data-tinbox value="${esc(t.inbox)}" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false"><span class="mute" style="font-size:13px">A Google Sheets web-app link. Answers are sent there automatically when a student finishes.</span></label>
   <div class="row" style="margin-top:18px;align-items:stretch">
     <div style="flex:1 1 16em"><b style="font-size:15px">Option 1 · Send students a test file</b><p class="mute" style="font-size:14px;margin:2px 0 8px">One HTML file with these settings built in. Students open it in any browser; no account needed.</p><button class="btn pri" data-dlfile>Download student test file</button></div>
@@ -724,7 +728,7 @@ async function studentFile(){
   let src=null;
   try{const r=await fetch('index.html',{cache:'no-store'});if(r.ok){const x=await r.text();if(x.includes('<script id="cfg"'))src=x}}catch(e){}
   if(!src){const c=document.documentElement.cloneNode(true);c.removeAttribute('data-theme');c.querySelector('#app').innerHTML='<div class="wrap"><h1>IELTS Mock Test</h1><p class="mute">Loading the test paper…</p></div>';c.querySelector('#nav').innerHTML='';c.querySelector('body').removeAttribute('class');c.querySelector('#toast').hidden=true;src='<!DOCTYPE html>\n'+c.outerHTML}
-  const json=JSON.stringify({mode:S.tset.mode,min:S.tset.min,nopaste:!!S.tset.nopaste,sig:sigOf(payload(S.tset.mode,S.tset.min,S.tset.nopaste)),inbox:/^https:\/\//.test(S.tset.inbox||'')?S.tset.inbox.trim():'',student:true}).replace(/</g,'\\u003c');
+  const json=JSON.stringify({mode:S.tset.mode,min:S.tset.min,nopaste:!!S.tset.nopaste,one:!!S.tset.one,sig:sigOf(payload(S.tset.mode,S.tset.min,S.tset.nopaste,S.tset.one)),inbox:/^https:\/\//.test(S.tset.inbox||'')?S.tset.inbox.trim():'',student:true}).replace(/</g,'\\u003c');
   src=src.replace(/<script id="cfg" type="application\/json">[\s\S]*?<\/script>/,()=>'<script id="cfg" type="application/json">'+json+'<\/script>');
   const name='IELTS-test-'+tTotal()+'min'+(S.tset.mode==='exam'?'-exam':'')+'.html';
   const dl=await use('downloads');
@@ -827,21 +831,28 @@ async function aiSpeak(){
 }
 
 /* ================= SUBMIT ================= */
-async function send(){
-  if(!S.name.trim()){toast('Add your name on the Start page first.');go('start');return}
+async function sendPart(){
+  if(!CFG.inbox||!S.name.trim())return false;
+  const sub=buildSub();
+  try{await fetch(CFG.inbox,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...sub,code:enc(sub)})});S.pending=false;save();return true}
+  catch(e){S.pending=true;save();return false}
+}
+async function send(quiet){
+  if(!S.name.trim()){if(!quiet){toast('Add your name on the Start page first.');go('start')}return}
   if(recNow)await recStop();
-  const sub=buildSub(),msg=$('#sendMsg');
+  const sub=buildSub(),msg=$('#sendMsg')||{textContent:''};
   if(CFG.inbox){
     const ids=Object.keys(REC);msg.textContent=ids.length?'Sending your answers and '+ids.length+' recording'+(ids.length>1?'s':'')+'… Keep this page open.':'Sending…';
     try{const audio={};for(const id of ids){const r=REC[id];audio[id]={b64:await blobB64(r.blob),mime:r.mime,sec:r.sec,q:qTextOf(id)}}
-      await fetch(CFG.inbox,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...sub,code:enc(sub),audio})});S.sent=true;save();msg.textContent='Sent to your teacher. You can also copy your result code as a backup.';return}catch(e){}
+      await fetch(CFG.inbox,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...sub,code:enc(sub),audio})});S.sent=true;S.pending=false;save();msg.textContent='Sent to your teacher. You can also copy your result code as a backup.';idb.clear();return}catch(e){S.pending=true;save()}
   }
   if(CAP.db&&CAP.user){
     msg.textContent='Sending…';
     try{const id=await CAP.user.id();const ref=CAP.db.collection('submissions').doc(id);const snap=await ref.get();const prev=snap.exists&&Array.isArray(snap.data().attempts)?snap.data().attempts:[];
       await ref.set({attempts:[...prev,sub].slice(-5),last:sub.at});S.sent=true;save();msg.textContent='Sent to your teacher. You can still copy your result code as a backup.';return}catch(e){}
   }
-  msg.textContent='Online saving is not available here. Copy your result code and send it to your teacher.';showCode(sub);
+  if(quiet)return;
+  msg.textContent='Online saving is not available here. Copy your result code and send it to your teacher. Your answers stay saved on this device, and the page will try again next time you open it.';showCode(sub);
 }
 function showCode(sub){
   const code=enc(sub||buildSub()),box=$('#codeBox');box.hidden=false;box.value=code;
@@ -852,8 +863,14 @@ async function finishFlow(k){
   if(k==='L')stopAudio();if(k==='S')await recStop();save();
   const nx=nextOf(k);if(nx==='results'&&ON.every(x=>S.done[x.k])&&!S.finishedAt)S.finishedAt=Date.now();go(nx);
   if(nx==='results'&&ON.every(x=>S.done[x.k])&&!S.sent&&S.name.trim()&&(CFG.inbox||CAP.db))send();
+  else if(nx!=='results'||!ON.every(x=>S.done[x.k]))sendPart();
 }
 /* ================= VOICE RECORDING (speaking) ================= */
+const idb=(()=>{let p=null;
+  const open=()=>p||(p=new Promise((res,rej)=>{try{const r=indexedDB.open('ieltsRec',1);r.onupgradeneeded=()=>r.result.createObjectStore('rec');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+  const run=(mode,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('rec',mode),req=fn(t.objectStore('rec'));t.oncomplete=()=>res(req&&req.result);t.onerror=()=>rej(t.error)}));
+  return {put:(k,v)=>run('readwrite',st=>st.put(v,k)).catch(()=>{}),get:k=>run('readonly',st=>st.get(k)).catch(()=>null),clear:()=>run('readwrite',st=>st.clear()).catch(()=>{})};
+})();
 const REC={};let recNow=null;
 const recOK=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -863,7 +880,7 @@ const rerenderS=()=>{if(S.view!=='S')return;const y=window.scrollY;render();wind
 function recBtn(id){
   if(!recOK()||S.done.S)return REC[id]?`<audio controls src="${REC[id].url}" preload="none"></audio>`:'';
   const r=REC[id],on=recNow&&recNow.id===id;
-  return `<button class="btn sm rec" data-rec="${id}" aria-pressed="${on}"><i class="dot"></i>${on?`Stop <span class="rt" id="rt-${id}">0:00</span>&nbsp;/ ${mmss(RMAX(id))}`:(r?'Record again':'Record answer')}</button>${r&&!on?`<audio controls src="${r.url}" preload="none"></audio>`:''}${!r&&S.rec&&S.rec[id]&&!on?'<span class="mute" style="font-size:13px">Recording lost when the page was reloaded. Record again.</span>':''}`;
+  return `<button class="btn sm rec" data-rec="${id}" aria-pressed="${on}"><i class="dot"></i>${on?`Stop <span class="rt" id="rt-${id}">0:00</span>&nbsp;/ ${mmss(RMAX(id))}`:(r?'Record again':'Record answer')}</button>${r&&!on?`<audio controls src="${r.url}" preload="none"></audio>`:''}${!r&&S.rec&&S.rec[id]&&!on?'<span class="mute" style="font-size:13px">Loading your recording…</span>':''}`;
 }
 async function recStart(id){
   if(recNow)recStop();
@@ -875,7 +892,7 @@ async function recStart(id){
   const st={id,mr,stream,chunks:[],t0:Date.now(),mime:mr.mimeType||mime||'audio/webm'};st.closed=new Promise(r=>st.close=r);
   mr.ondataavailable=e=>{if(e.data&&e.data.size)st.chunks.push(e.data)};
   mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(st.chunks,{type:st.mime}),sec=Math.max(1,Math.round((Date.now()-st.t0)/1000));
-    if(REC[id]&&REC[id].url)URL.revokeObjectURL(REC[id].url);REC[id]={blob,url:URL.createObjectURL(blob),sec,mime:st.mime};S.rec=S.rec||{};S.rec[id]=sec;save();st.close();rerenderS()};
+    if(REC[id]&&REC[id].url)URL.revokeObjectURL(REC[id].url);REC[id]={blob,url:URL.createObjectURL(blob),sec,mime:st.mime};if(S.aid)idb.put(S.aid+'|'+id,{blob,sec,mime:st.mime});S.rec=S.rec||{};S.rec[id]=sec;save();st.close();rerenderS()};
   mr.start(1000);
   if(SRC){try{const sr=new SRC();sr.lang='en-GB';sr.continuous=true;sr.interimResults=true;
     sr.onresult=ev=>{let fin='',int='';for(let i=ev.resultIndex;i<ev.results.length;i++){const t=ev.results[i][0].transcript;if(ev.results[i].isFinal)fin+=t;else int+=t}
@@ -984,7 +1001,8 @@ async function loadSheet(thenMark){
     const have=new Set(allRows().map(mkey));let added=0;S.recLinks=S.recLinks||{};
     for(const row of vals.slice(1)){const o=dec(row[ci]||'');if(!o||!o.name&&!o.at)continue;const k=mkey(o);
       if(ri>=0&&/^https:\/\/drive\.google\.com\//.test(String(row[ri]||'')))S.recLinks[k]=String(row[ri]);
-      if(!have.has(k)){S.pasted.push(o);have.add(k);added++}}
+      if(!have.has(k)){S.pasted.push(o);have.add(k);added++}
+      else{const i=S.pasted.findIndex(x=>mkey(x)===k);if(i>=0&&(+o.upd||0)>(+S.pasted[i].upd||0)){S.pasted[i]=o;added++}}}
     save();sheetState.at=Date.now();sheetState.msg=added?added+' new result'+(added>1?'s':'')+' loaded from your sheet.':'No new results in your sheet.';
     sheetState.busy=false;rerenderT();
     if(thenMark&&CAP.sample&&allRows().some(r=>{const a=((S.marks||{})[mkey(r)]||{}).ai;return !a||a.err}))aiMarkAll();
@@ -1007,9 +1025,9 @@ const app=$('#app');
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-go]');if(!b)return;const d=b.dataset;
   if(d.go){if(S.view==='L')stopAudio();go(d.go);return}
-  if(d.begin){if(CFG.bad){toast('This test link is not valid. Ask your teacher for the correct link.',5000);return}if(!S.name.trim()){toast('Please write your name first.');$('#nm')?.focus();return}S.started=true;go(d.begin);return}
+  if(d.begin){if(!S.aid){S.aid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));S.t0=Date.now()}if(CFG.bad){toast('This test link is not valid. Ask your teacher for the correct link.',5000);return}if(!S.name.trim()){toast('Please write your name first.');$('#nm')?.focus();return}S.started=true;go(d.begin);return}
   if(d.mode){if(examLocked)return;S.mode=d.mode;save();render();return}
-  if('reset' in d){if(b.dataset.sure){const keep=S.pasted;S=fresh();S.pasted=keep;save();render();toast('New attempt started.')}else{b.dataset.sure='1';b.textContent='Tap again to erase this attempt'}return}
+  if('reset' in d){if(b.dataset.sure){const keep=S.pasted;S=fresh();S.pasted=keep;idb.clear();save();render();toast('New attempt started.')}else{b.dataset.sure='1';b.textContent='Tap again to erase this attempt'}return}
   if(d.hint){S.hint[d.hint]=(S.hint[d.hint]||0)+1;save();const y=window.scrollY;render();window.scrollTo({top:y});
     const q=QMAP[d.hint];if(q&&q.k[0]==='R'&&S.hint[q.k]===2){const p=document.getElementById('para-'+q.loc);p?.scrollIntoView({block:'nearest',behavior:'smooth'})}return}
   if(d.finish){S.done[d.finish]=true;toast(SECS.find(s=>s.k===d.finish).name+' finished.');finishFlow(d.finish);return}
@@ -1047,6 +1065,7 @@ app.addEventListener('input',e=>{
   if(d.tmin){S.tset.min[d.tmin]=Math.max(0,Math.min(240,Math.round(+t.value||0)));syncSet(t.id);return}
   if('ttotal' in d){const n=Math.round(+t.value);if(n>=4&&n<=600){rescale(n);syncSet(t.id)}return}
   if('src' in d){S.srcText=t.value;save();return}
+  if('tone' in d){S.tset.one=t.checked;syncSet();return}
   if('tnopaste' in d){S.tset.nopaste=t.checked;syncSet();return}
   if('tbase' in d){S.tset.base=t.value.trim();syncSet();return}
   if('tsheet' in d){S.tset.sheet=t.value.trim();save();return}
@@ -1137,6 +1156,7 @@ function integFlags(r){
 }
 function checkChips(r,O){
   const p=O.per.get(r.name+'|'+r.at),out=[];
+  if(r.progress&&r.progress!=='Finished')out.push({c:'lo',t:'In progress · '+r.progress});
   if(r.set&&!r.set.signed)out.push({c:'mid',t:'Not opened with your test link'});
   if(p)['w1','w2'].forEach((k,i)=>{const top=[...p[k]].sort((x,y)=>y.score-x.score)[0];if(top&&top.score>=.1)out.push({c:lvl(top.score),t:'Task '+(i+1)+': '+pct(top.score)+' matches '+top.what})});
   out.push(...integFlags(r));
@@ -1201,6 +1221,13 @@ Return ONLY JSON: {"level":"low"|"medium"|"high","reasons":["2-4 short, specific
 }
 
 /* ================= BOOT ================= */
+(async()=>{
+  if(S.aid&&S.rec){for(const id of Object.keys(S.rec)){const v=await idb.get(S.aid+'|'+id);if(v&&v.blob&&!REC[id])REC[id]={blob:v.blob,url:URL.createObjectURL(v.blob),sec:v.sec,mime:v.mime}}if(Object.keys(REC).length)rerenderS()}
+  if(CFG.inbox&&S.started&&S.name.trim()&&!S.sent){
+    if(S.finishedAt){await send(true);if(S.view==='results'){const y=window.scrollY;render();window.scrollTo({top:y})}}
+    else if(S.pending)sendPart();
+  }
+})();
 if(location.hash==='#teacher')S.view='teacher';
 if(CFG.student&&S.view==='teacher')S.view='start';
 render();

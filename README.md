@@ -26,6 +26,12 @@ The teacher tools (test settings, class results, plagiarism check) are kept out 
 
 The teacher makes test links in **Teacher → Test settings**: minutes per section, practice or exam mode, and whether pasting is blocked. Each link carries a check code, so if a student edits the link to change the time or mode, the test refuses to open. A student who opens the page without a teacher link gets the default practice test, and their result is marked "Not opened with your test link" in the teacher's table.
 
+## Finishing over several sessions
+
+Answers, timers and voice recordings are saved on the student's device, so a student can close the page and continue later on the same device and browser. Each finished section is sent to the teacher's sheet straight away: every student has one row, and its Progress column shows how far they got. If sending fails (no connection), the page tries again the next time it is opened.
+
+In **Test settings**, **One sitting** makes a section's clock keep running even when the page is closed, like a real exam. Without it, the clock pauses while the page is closed.
+
 ## Collecting answers
 
 - **Result codes (work everywhere):** students press **Copy result code** on the Results page and send it to the teacher, who pastes it into the Teacher tab.

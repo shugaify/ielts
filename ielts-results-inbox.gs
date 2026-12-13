@@ -12,7 +12,8 @@
  * 4. In the IELTS Mock Test page, open Teacher > Test settings and paste the URL
  *    into "Results inbox link", then download the student test file.
  *
- * Each finished test adds one row to the "Results" tab.
+ * Each test has one row in the "Results" tab. The row is added when the student finishes
+ * the first section and updated after each later section ("Progress" column).
  * Speaking recordings are saved in Google Drive, in the folder "IELTS speaking recordings",
  * one folder per student, linked from the "Recordings" column.
  * The "Result code" column can be pasted into the Teacher tab to see every answer
@@ -25,7 +26,7 @@ const HEAD = ['Received', 'Name', 'Class', 'Mode', 'Minutes (L/R/W/S)',
   'Writing band', 'Speaking band', 'Overall', 'Hints used',
   'Teacher link', 'Pasted chars (T1/T2)', 'Left test (times / seconds)',
   'Task 1 words', 'Task 2 words', 'Task 1 text', 'Task 2 text', 'Result code',
-  'Speaking answers (transcript)', 'Recordings'];
+  'Speaking answers (transcript)', 'Recordings', 'Attempt ID', 'Progress', 'Last update'];
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -40,9 +41,17 @@ function doPost(e) {
     }
     const w = d.w || {};
     const m = d.min || {};
-    const recLink = saveRecordings(d);
-    sh.appendRow([
-      new Date(), safe(d.name), safe(d.cls), safe(d.mode),
+    const aid = String(d.aid || '');
+    let row = 0;
+    if (aid && sh.getLastRow() > 1) {
+      const col = HEAD.indexOf('Attempt ID') + 1;
+      const hit = sh.getRange(2, col, sh.getLastRow() - 1, 1).createTextFinder(aid).matchEntireCell(true).findNext();
+      if (hit) row = hit.getRow();
+    }
+    let recLink = saveRecordings(d);
+    if (!recLink && row) recLink = sh.getRange(row, HEAD.indexOf('Recordings') + 1).getValue();
+    const values = [
+      row ? sh.getRange(row, 1).getValue() : new Date(), safe(d.name), safe(d.cls), safe(d.mode),
       [m.L, m.R, m.W, m.S].join('/'),
       d.L ? d.L.raw + '/' + d.L.of : '', d.L ? d.L.band : '',
       d.R ? d.R.raw + '/' + d.R.of : '', d.R ? d.R.band : '',
@@ -51,8 +60,10 @@ function doPost(e) {
       d.integ ? (d.integ.w1 ? d.integ.w1.pasted : 0) + ' / ' + (d.integ.w2 ? d.integ.w2.pasted : 0) : '',
       d.integ ? d.integ.away + ' / ' + d.integ.awayS : '',
       count(w.w1), count(w.w2), safe(w.w1), safe(w.w2), safe(d.code),
-      safe(speakingText(d.sp)), recLink
-    ]);
+      safe(speakingText(d.sp)), recLink, safe(aid), safe(d.progress || 'Finished'), new Date()
+    ];
+    if (row) sh.getRange(row, 1, 1, values.length).setValues([values]);
+    else sh.appendRow(values);
     return ContentService.createTextOutput('ok');
   } finally {
     lock.releaseLock();
