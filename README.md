@@ -14,7 +14,7 @@ Everything is in one HTML file. It runs in any modern browser with no server and
 | `index.html` | The student test. It has no Teacher tab. |
 | `ielts-results-inbox.gs` | Google Apps Script that collects finished tests in a Google Sheet (optional). |
 
-The teacher tools (test settings, class results, plagiarism check) are kept out of this public repository. The teacher uses a separate `teacher.html` file or the private Claude page.
+The teacher tools (test settings, class results, class report, plagiarism check) are in `teacher.html`, which is encrypted with the teacher's password (AES-256, key derived with PBKDF2). Without the password the file cannot be read, even in its code. The Google script shares results only with the same password (script property `TEACHER_KEY`).
 
 ## Use it on GitHub Pages
 

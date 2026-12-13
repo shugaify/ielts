@@ -109,8 +109,23 @@ function speakingText(sp) {
   return out.join('\n');
 }
 
-function doGet() {
-  return ContentService.createTextOutput('IELTS results inbox is running.');
+// With ?key=PASSWORD&cb=NAME, returns the Results sheet to the password-protected teacher page.
+// The password is the script property TEACHER_KEY (Project Settings > Script properties).
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.key === undefined) return ContentService.createTextOutput('IELTS results inbox is running.');
+  const cb = /^[A-Za-z_$][\w$]{0,40}$/.test(p.cb || '') ? p.cb : '';
+  const want = PropertiesService.getScriptProperties().getProperty('TEACHER_KEY');
+  let out;
+  if (!want) out = { error: 'no_key' };
+  else if (String(p.key) !== want) { Utilities.sleep(1500); out = { error: 'bad_key' }; }
+  else {
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+    out = { values: sh && sh.getLastRow() > 0 ? sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getDisplayValues() : [] };
+  }
+  const body = JSON.stringify(out);
+  return ContentService.createTextOutput(cb ? cb + '(' + body + ')' : body)
+    .setMimeType(cb ? ContentService.MimeType.JAVASCRIPT : ContentService.MimeType.JSON);
 }
 
 // Run once from the editor to approve Drive access before students submit.

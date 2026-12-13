@@ -386,7 +386,7 @@ const cyrb=str=>{let h1=0xdeadbeef^7,h2=0x41c6ce57^7;for(let i=0;i<str.length;i+
 const payload=(mode,min,np,one)=>(mode==='exam'?'x':'p')+'l'+(+min.L||0)+'r'+(+min.R||0)+'w'+(+min.W||0)+'s'+(+min.S||0)+(np?'n':'')+(one?'o':'');
 const sigOf=pl=>cyrb(SALT+pl).slice(0,8);
 const clampMin=v=>Math.max(0,Math.min(240,Math.round(+v||0)));
-try{const c=JSON.parse(document.getElementById('cfg').textContent||'{}');
+try{const c=JSON.parse(document.getElementById('cfg').textContent||'{}');if(c.gh)CFG.gh=true;
   if(typeof c.inbox==='string'&&/^https:\/\//.test(c.inbox))CFG.inbox=c.inbox;
   if(c.student)CFG.student=true;if(c.teacher)CFG.teacher=true;
   if(c.min){const min={};for(const k in DEF)min[k]=clampMin(c.min[k]);const pl=payload(c.mode,min,c.nopaste,c.one);
@@ -764,6 +764,7 @@ function vTeacher(){
   const sel=rows.find(r=>r.name+'|'+r.at===tSel),O=originality(rows);
   return `<div class="wrap"><div class="secHead"><div><h1>Class results</h1><p class="mute" style="margin:6px 0 0">${rows.length} submission${rows.length===1?'':'s'}.</p></div><div class="row"><button class="btn sm pri need-sample" data-aimarkall ${rows.length?'':'disabled'}>Mark all with Claude</button><button class="btn sm" data-csv ${rows.length?'':'disabled'}>Copy as spreadsheet</button></div></div>
   ${settingsHTML()}
+  ${ghPanel()}
   <div class="need-mcp" style="display:block">${sheetPanel()}</div>
   <h2 style="font-size:24px;margin:30px 0 10px">Results</h2>
   ${tStatus?`<p class="mute">${esc(tStatus)}</p>`:''}
@@ -783,7 +784,7 @@ function render(){
   app.innerHTML=v==='L'?vListen():v==='R'?vRead():v==='W'?vWrite():v==='S'?vSpeak():v==='results'?vResults():v==='teacher'?vTeacher():v==='report'?vReport():vStart();
   nav();
 }
-function go(v){if(recNow)recStop();if((v==='teacher'||v==='report')&&CAP.mcp&&TEACH&&!sheetState.auto){sheetState.auto=true;setTimeout(()=>loadSheet(true),50)}S.view=v;save();render();window.scrollTo({top:0})}
+function go(v){if(recNow)recStop();if((v==='teacher'||v==='report')&&(CAP.mcp||CFG.gh)&&TEACH&&!sheetState.auto){sheetState.auto=true;setTimeout(()=>loadSheet(true),50)}S.view=v;save();render();window.scrollTo({top:0})}
 
 /* ================= AUDIO ================= */
 function tapeLine(i){
@@ -1013,10 +1014,10 @@ function valuesOf(res){
   return null;
 }
 async function loadSheet(thenMark){
-  if(sheetState.busy)return;const mcp=CAP.mcp;if(!mcp){toast('Loading from Google Sheets works on the Claude page only.');return}
+  if(sheetState.busy)return;const mcp=CAP.mcp;if(!mcp&&!CFG.gh){toast('Loading from Google Sheets works on the Claude page only.');return}
   sheetState.busy=true;sheetState.msg='Reading your Google Sheet…';rerenderT();
   try{
-    const res=await mcp.callTool('Google Sheets','get_values',{spreadsheetId:sheetId(),range:'Results!A1:Z3000'});
+    const res=mcp?await mcp.callTool('Google Sheets','get_values',{spreadsheetId:sheetId(),range:'Results!A1:Z3000'}):await sheetViaScript();
     const vals=valuesOf(res);if(!vals||!vals.length)throw {code:'empty'};
     const head=vals[0].map(String),ci=head.indexOf('Result code'),ri=head.indexOf('Recordings');
     if(ci<0)throw {code:'nocol'};
@@ -1030,7 +1031,7 @@ async function loadSheet(thenMark){
     if(thenMark&&CAP.sample&&allRows().some(r=>{const a=((S.marks||{})[mkey(r)]||{}).ai;return !a||a.err}))aiMarkAll();
   }catch(e){
     sheetState.busy=false;
-    sheetState.msg=e&&e.code==='nocol'?'Your sheet has no "Result code" column.':e&&e.code==='empty'?'The Results tab of your sheet is empty.':/not_granted|denied|authz|consent/i.test(String(e&&(e.code||e.message)))?'Allow this page to use your Google Sheets connector, then try again.':'Could not read your sheet. Check the sheet link below and that Google Sheets is connected in Claude.';
+    sheetState.msg=e&&e.code==='bad_key'?'The sheet did not accept your password. In Apps Script, set the TEACHER_KEY script property to the same password as this page.':e&&e.code==='no_key'?'Add the TEACHER_KEY script property in Apps Script (same password as this page), then try again.':e&&(e.code==='network'||e.code==='timeout')?'Could not reach Google. In China this needs a VPN.':e&&e.code==='nocol'?'Your sheet has no "Result code" column.':e&&e.code==='empty'?'The Results tab of your sheet is empty.':/not_granted|denied|authz|consent/i.test(String(e&&(e.code||e.message)))?'Allow this page to use your Google Sheets connector, then try again.':'Could not read your sheet. Check the sheet link below and that Google Sheets is connected in Claude.';
     rerenderT();
   }
 }
@@ -1126,6 +1127,63 @@ async function reportDownload(){
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Saved '+name)}catch(e){toast('This browser blocked the download.')}
 }
 
+/* ================= PROTECTED TEACHER PAGE FOR GITHUB ================= */
+const teacherKey=()=>{try{return sessionStorage.getItem('ieltsTeacherKey')||localStorage.getItem('ieltsTeacherKey')||''}catch(e){return ''}};
+function sheetViaScript(){
+  return new Promise((res,rej)=>{
+    const key=teacherKey();if(!CFG.inbox||!key)return rej({code:'nokey'});
+    const cb='__ieltsRows'+Date.now(),s=document.createElement('script');
+    const done=()=>{clearTimeout(t);try{delete window[cb]}catch(e){}s.remove()},t=setTimeout(()=>{done();rej({code:'timeout'})},25000);
+    window[cb]=d=>{done();d&&d.error?rej({code:d.error}):res(d)};
+    s.onerror=()=>{done();rej({code:'network'})};
+    s.src=CFG.inbox+'?key='+encodeURIComponent(key)+'&cb='+cb;document.head.appendChild(s);
+  });
+}
+const b64u8=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+async function protectedPage(pw){
+  let src=null;
+  try{const r=await fetch('index.html',{cache:'no-store'});if(r.ok){const x=await r.text();if(x.includes('<script id="cfg"'))src=x}}catch(e){}
+  if(!src){const c=document.documentElement.cloneNode(true);c.removeAttribute('data-theme');c.querySelector('#app').innerHTML='<div class="wrap"><h1>IELTS Mock Test</h1><p class="mute">Loading…</p></div>';c.querySelector('#nav').innerHTML='';c.querySelector('body').removeAttribute('class');c.querySelector('#toast').hidden=true;src='<!DOCTYPE html>\n'+c.outerHTML}
+  const cfg=JSON.stringify({teacher:true,gh:true,inbox:CFG.inbox||S.tset.inbox||''}).replace(/</g,'\\u003c');
+  src=src.replace(/<script id="cfg" type="application\/json">[\s\S]*?<\/script>/,()=>'<script id="cfg" type="application/json">'+cfg+'<\/script>');
+  const enc=new TextEncoder(),salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),N=250000;
+  const km=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:N,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt']);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(src)));
+  const D=JSON.stringify({s:b64u8(salt),i:b64u8(iv),c:b64u8(ct),n:N});
+  return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>IELTS Teacher</title>'
+   +'<style>body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:#fff;color:#151515}header{background:#a50d26;color:#fff;padding:14px 20px;font-weight:800;font-size:19px}main{max-width:420px;margin:10vh auto 0;padding:0 20px}h1{font-size:32px;line-height:1.1;margin:0 0 8px}input[type=password]{width:100%;font-size:17px;padding:12px;border:1.5px solid #bbb;border-radius:8px;box-sizing:border-box}input:focus{outline:3px solid #ffe14d}button{margin-top:14px;width:100%;min-height:48px;font-size:17px;font-weight:700;color:#fff;background:#c8102e;border:0;border-radius:10px;cursor:pointer}label{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:15px}#m{color:#c8102e;font-weight:600;min-height:1.5em}footer{text-align:center;color:#5b5b66;font-size:14px;margin-top:48px}@media(prefers-color-scheme:dark){body{background:#121214;color:#f0f0f2}input[type=password]{background:#1b1b20;color:#f0f0f2;border-color:#444}}</style></head>'
+   +'<body><header>IELTS Mock · Teacher</header><main><h1>Teacher page</h1><p>Enter your password to open class results, test settings and the class report.</p><form id="f"><input type="password" id="p" autocomplete="current-password" aria-label="Password" required><label><input type="checkbox" id="r"> Remember on this device</label><button>Open</button><p id="m" role="alert"></p></form><footer dir="rtl" lang="ar">إعداد وبرمجة: الدكتور عثمان محمد الشقيفي</footer></main>'
+   +'<script>{const D='+D+';const b=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));'
+   +'async function op(pw){const e=new TextEncoder();const km=await crypto.subtle.importKey("raw",e.encode(pw),"PBKDF2",false,["deriveKey"]);const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b(D.s),iterations:D.n,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b(D.i)},k,b(D.c)))}'
+   +'async function go(pw,rem){const h=await op(pw);try{sessionStorage.setItem("ieltsTeacherKey",pw);if(rem)localStorage.setItem("ieltsTeacherKey",pw)}catch(x){}document.open();document.write(h);document.close()}'
+   +'const f=document.getElementById("f"),m=document.getElementById("m");f.addEventListener("submit",async ev=>{ev.preventDefault();m.textContent="Opening…";try{await go(document.getElementById("p").value,document.getElementById("r").checked)}catch(x){m.textContent="Wrong password."}});'
+   +'(async()=>{let s="";try{s=sessionStorage.getItem("ieltsTeacherKey")||localStorage.getItem("ieltsTeacherKey")||""}catch(x){}if(s){try{await go(s,false)}catch(x){try{sessionStorage.removeItem("ieltsTeacherKey");localStorage.removeItem("ieltsTeacherKey")}catch(y){}}}})();}<\/script></body></html>';
+}
+let ghState={busy:false,msg:''};
+async function makeProtected(){
+  const p1=$('#ghp1')?.value||'',p2=$('#ghp2')?.value||'';
+  if(p1.length<8){ghState.msg='Use at least 8 characters.';rerenderT();return}
+  if(p1!==p2){ghState.msg='The two passwords are different.';rerenderT();return}
+  ghState.busy=true;ghState.msg='Locking the page…';rerenderT();
+  try{
+    const html=await protectedPage(p1);let saved=false;
+    if(CAP.db){try{const parts=[];for(let i=0;i<html.length;i+=180000)parts.push(html.slice(i,i+180000));const at=Date.now();
+      for(let i=0;i<parts.length;i++)await CAP.db.collection('ghpage').doc('teacher-'+i).set({i,n:parts.length,at,part:parts[i]});saved=true}catch(e){}}
+    ghState.msg=saved?'Done. Tell Claude in the chat: "upload the teacher page". Then add the same password in Apps Script (see the steps below).':'Saved as a file instead. Upload teacher.html to your GitHub repository.';
+    if(!saved){const dl=await use('downloads');const name='teacher.html';if(dl){try{await dl.save({filename:name,data:html})}catch(e){}}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}}
+  }catch(e){ghState.msg='Could not lock the page in this browser.'}
+  ghState.busy=false;rerenderT();
+}
+function ghPanel(){
+  if(CFG.gh)return `<div class="panel" style="margin-top:22px"><div class="row" style="justify-content:space-between"><span>You are on the password-protected teacher page.</span><button class="btn sm" data-ghout>Sign out</button></div></div>`;
+  return `<div class="panel" style="margin-top:22px"><h2 style="font-size:22px">Teacher page on GitHub</h2>
+  <p class="mute" style="margin:6px 0 12px;font-size:15px">Puts this teacher page on your GitHub site, locked with a password: <b>https://shugaify.github.io/ielts/teacher.html</b>. The page is encrypted, so without the password nobody can read it, even in the code. Choose a password you do not use anywhere else, at least 8 characters.</p>
+  <div class="row" style="align-items:stretch"><input type="password" id="ghp1" autocomplete="new-password" placeholder="New password" style="flex:1 1 12em;width:auto"><input type="password" id="ghp2" autocomplete="new-password" placeholder="Repeat password" style="flex:1 1 12em;width:auto"><button class="btn pri" data-mkprot ${ghState.busy?'disabled':''}>Create protected page</button></div>
+  ${ghState.msg?`<p style="margin:10px 0 0;font-weight:600">${esc(ghState.msg)}</p>`:''}
+  <details style="margin-top:10px"><summary class="mute" style="cursor:pointer;font-size:14px">So the GitHub page can load results from your sheet</summary><ol style="font-size:15px;margin:8px 0 0;padding-left:20px"><li>Open your Apps Script project, then <b>Project Settings</b> (the gear).</li><li>Under <b>Script properties</b>, add the property <b>TEACHER_KEY</b> with the same password as its value, and save.</li></ol></details></div>`;
+}
+
 /* ================= EVENTS ================= */
 const app=$('#app');
 document.addEventListener('click',e=>{
@@ -1155,6 +1213,8 @@ document.addEventListener('click',e=>{
   if(d.repopen){repOpen=repOpen===d.repopen?null:d.repopen;const y=window.scrollY;render();window.scrollTo({top:y});return}
   if(d.repcopy){const r=reportRows().find(x=>mkey(x)===d.repcopy);if(r){const t=studentFeedback(r);navigator.clipboard?.writeText(t).then(()=>toast('Feedback copied. Paste it into WeChat or Madrasati.'),()=>toast('Copy was blocked by the browser.'))}return}
   if('repdl' in d){reportDownload();return}
+  if('mkprot' in d){makeProtected();return}
+  if('ghout' in d){try{sessionStorage.removeItem('ieltsTeacherKey');localStorage.removeItem('ieltsTeacherKey')}catch(e){}location.reload();return}
   if('dlfile' in d){studentFile();return}
   if(d.pair){tPair=tPair===+d.pair?null:+d.pair;const y=window.scrollY;render();window.scrollTo({top:y});return}
   if('runsrc' in d){origCache.key='';const y=window.scrollY;render();window.scrollTo({top:y});toast(S.srcText.trim()?'Checked every essay against your source.':'Paste a source first.');return}
@@ -1340,6 +1400,7 @@ Return ONLY JSON: {"level":"low"|"medium"|"high","reasons":["2-4 short, specific
 })();
 if(location.hash==='#teacher')S.view='teacher';if(location.hash==='#report')S.view='report';
 if(CFG.student&&(S.view==='teacher'||S.view==='report'))S.view='start';
+if(CFG.gh){document.body.classList.add('has-mcp');if((S.view==='teacher'||S.view==='report')&&!sheetState.auto){sheetState.auto=true;loadSheet(false)}}
 render();
 }
 </script>
