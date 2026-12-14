@@ -1128,6 +1128,7 @@ async function reportDownload(){
 }
 
 /* ================= PROTECTED TEACHER PAGE FOR GITHUB ================= */
+const normPw=x=>String(x||'').trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const teacherKey=()=>{try{return sessionStorage.getItem('ieltsTeacherKey')||localStorage.getItem('ieltsTeacherKey')||''}catch(e){return ''}};
 function sheetViaScript(){
   return new Promise((res,rej)=>{
@@ -1153,16 +1154,16 @@ async function protectedPage(pw){
   const D=JSON.stringify({s:b64u8(salt),i:b64u8(iv),c:b64u8(ct),n:N});
   return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>IELTS Teacher</title>'
    +'<style>body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:#fff;color:#151515}header{background:#a50d26;color:#fff;padding:14px 20px;font-weight:800;font-size:19px}main{max-width:420px;margin:10vh auto 0;padding:0 20px}h1{font-size:32px;line-height:1.1;margin:0 0 8px}input[type=password]{width:100%;font-size:17px;padding:12px;border:1.5px solid #bbb;border-radius:8px;box-sizing:border-box}input:focus{outline:3px solid #ffe14d}button{margin-top:14px;width:100%;min-height:48px;font-size:17px;font-weight:700;color:#fff;background:#c8102e;border:0;border-radius:10px;cursor:pointer}label{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:15px}#m{color:#c8102e;font-weight:600;min-height:1.5em}footer{text-align:center;color:#5b5b66;font-size:14px;margin-top:48px}@media(prefers-color-scheme:dark){body{background:#121214;color:#f0f0f2}input[type=password]{background:#1b1b20;color:#f0f0f2;border-color:#444}}</style></head>'
-   +'<body><header>IELTS Mock · Teacher</header><main><h1>Teacher page</h1><p>Enter your password to open class results, test settings and the class report.</p><form id="f"><input type="password" id="p" autocomplete="current-password" aria-label="Password" required><label><input type="checkbox" id="r"> Remember on this device</label><button>Open</button><p id="m" role="alert"></p></form><footer dir="rtl" lang="ar">إعداد وبرمجة: الدكتور عثمان محمد الشقيفي</footer></main>'
-   +'<script>{const D='+D+';const b=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));'
+   +'<body><header>IELTS Mock · Teacher</header><main><h1>Teacher page</h1><p>Enter your password to open class results, test settings and the class report.</p><form id="f"><input type="password" id="p" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Password" required><label><input type="checkbox" id="v" onclick="document.getElementById(\'p\').type=this.checked?\'text\':\'password\'"> Show password</label><label><input type="checkbox" id="r"> Remember on this device</label><button>Open</button><p id="m" role="alert"></p></form><footer dir="rtl" lang="ar">إعداد وبرمجة: الدكتور عثمان محمد الشقيفي</footer></main>'
+   +'<script>{const D='+D+';const b=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));const N=x=>String(x||"").trim().replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x660).replace(/[\u06F0-\u06F9]/g,d=>d.charCodeAt(0)-0x6F0);'
    +'async function op(pw){const e=new TextEncoder();const km=await crypto.subtle.importKey("raw",e.encode(pw),"PBKDF2",false,["deriveKey"]);const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b(D.s),iterations:D.n,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b(D.i)},k,b(D.c)))}'
    +'async function go(pw,rem){const h=await op(pw);try{sessionStorage.setItem("ieltsTeacherKey",pw);if(rem)localStorage.setItem("ieltsTeacherKey",pw)}catch(x){}document.open();document.write(h);document.close()}'
-   +'const f=document.getElementById("f"),m=document.getElementById("m");f.addEventListener("submit",async ev=>{ev.preventDefault();m.textContent="Opening…";try{await go(document.getElementById("p").value,document.getElementById("r").checked)}catch(x){m.textContent="Wrong password."}});'
+   +'const f=document.getElementById("f"),m=document.getElementById("m");f.addEventListener("submit",async ev=>{ev.preventDefault();m.textContent="Opening…";try{await go(N(document.getElementById("p").value),document.getElementById("r").checked)}catch(x){m.textContent="Wrong password."}});'
    +'(async()=>{let s="";try{s=sessionStorage.getItem("ieltsTeacherKey")||localStorage.getItem("ieltsTeacherKey")||""}catch(x){}if(s){try{await go(s,false)}catch(x){try{sessionStorage.removeItem("ieltsTeacherKey");localStorage.removeItem("ieltsTeacherKey")}catch(y){}}}})();}<\/script></body></html>';
 }
 let ghState={busy:false,msg:''};
 async function makeProtected(){
-  const p1=$('#ghp1')?.value||'',p2=$('#ghp2')?.value||'';
+  const p1=normPw($('#ghp1')?.value),p2=normPw($('#ghp2')?.value);
   if(p1.length<8){ghState.msg='Use at least 8 characters.';rerenderT();return}
   if(p1!==p2){ghState.msg='The two passwords are different.';rerenderT();return}
   ghState.busy=true;ghState.msg='Locking the page…';rerenderT();
@@ -1179,7 +1180,9 @@ function ghPanel(){
   if(CFG.gh)return `<div class="panel" style="margin-top:22px"><div class="row" style="justify-content:space-between"><span>You are on the password-protected teacher page.</span><button class="btn sm" data-ghout>Sign out</button></div></div>`;
   return `<div class="panel" style="margin-top:22px"><h2 style="font-size:22px">Teacher page on GitHub</h2>
   <p class="mute" style="margin:6px 0 12px;font-size:15px">Puts this teacher page on your GitHub site, locked with a password: <b>https://shugaify.github.io/ielts/teacher.html</b>. The page is encrypted, so without the password nobody can read it, even in the code. Choose a password you do not use anywhere else, at least 8 characters.</p>
-  <div class="row" style="align-items:stretch"><input type="password" id="ghp1" autocomplete="new-password" placeholder="New password" style="flex:1 1 12em;width:auto"><input type="password" id="ghp2" autocomplete="new-password" placeholder="Repeat password" style="flex:1 1 12em;width:auto"><button class="btn pri" data-mkprot ${ghState.busy?'disabled':''}>Create protected page</button></div>
+  <div class="row" style="align-items:stretch"><input type="password" id="ghp1" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="New password" style="flex:1 1 12em;width:auto"><input type="password" id="ghp2" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Repeat password" style="flex:1 1 12em;width:auto"><button class="btn pri" data-mkprot ${ghState.busy?'disabled':''}>Create protected page</button></div>
+  <label class="opt" style="border:0;padding:6px 0;min-height:0"><input type="checkbox" onclick="['ghp1','ghp2'].forEach(i=>{const e=document.getElementById(i);if(e)e.type=this.checked?'text':'password'})"><span>Show password</span></label>
+  <p class="mute" style="font-size:14px;margin:4px 0 0">Use English letters and numbers. Write it down now: it cannot be recovered from the locked page, only replaced. The same password must go into TEACHER_KEY in Apps Script.</p>
   ${ghState.msg?`<p style="margin:10px 0 0;font-weight:600">${esc(ghState.msg)}</p>`:''}
   <details style="margin-top:10px"><summary class="mute" style="cursor:pointer;font-size:14px">So the GitHub page can load results from your sheet</summary><ol style="font-size:15px;margin:8px 0 0;padding-left:20px"><li>Open your Apps Script project, then <b>Project Settings</b> (the gear).</li><li>Under <b>Script properties</b>, add the property <b>TEACHER_KEY</b> with the same password as its value, and save.</li></ol></details></div>`;
 }
