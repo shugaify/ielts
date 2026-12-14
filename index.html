@@ -522,6 +522,7 @@ function vStart(){
         <div class="field" style="flex:2 1 14em"><label for="nm">Your full name</label><input type="text" id="nm" value="${esc(S.name)}" autocomplete="name"></div>
         <div class="field" style="flex:1 1 7em"><label for="cl">Class</label><input type="text" id="cl" value="${esc(S.cls)}"></div>
       </div>
+      <div class="row" role="group" aria-label="Boy or girl" style="gap:8px;align-items:center"><span style="font-weight:600">I am a</span><button class="btn sm${S.g==='b'?' pri':''}" data-g="b" aria-pressed="${S.g==='b'}">Boy · طالب</button><button class="btn sm${S.g==='g'?' pri':''}" data-g="g" aria-pressed="${S.g==='g'}">Girl · طالبة</button></div>
       <div class="modes" role="group" aria-label="Test mode">
         <button class="mode" data-mode="practice" aria-pressed="${practice()}" ${examLocked?'disabled':''}><b>Practice</b><span>Hints on, replay the audio, timer keeps running past zero.</span></button>
         <button class="mode" data-mode="exam" aria-pressed="${!practice()}" ${examLocked?'disabled':''}><b>Exam</b><span>Like the real test: audio plays once, no hints, sections close when time ends.</span></button>
@@ -1192,7 +1193,8 @@ const app=$('#app');
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-go]');if(!b)return;const d=b.dataset;
   if(d.go){if(S.view==='L')stopAudio();go(d.go);return}
-  if(d.begin){if(!S.aid){S.aid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));S.t0=Date.now()}if(CFG.bad){toast('This test link is not valid. Ask your teacher for the correct link.',5000);return}if(!S.name.trim()){toast('Please write your name first.');$('#nm')?.focus();return}S.started=true;go(d.begin);return}
+  if(d.begin){if(!S.aid){S.aid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));S.t0=Date.now()}if(CFG.bad){toast('This test link is not valid. Ask your teacher for the correct link.',5000);return}if(!S.name.trim()){toast('Please write your name first.');$('#nm')?.focus();return}if(!S.g){toast('Please choose Boy or Girl.');return}S.started=true;go(d.begin);return}
+  if(d.g){S.g=d.g;save();render();return}
   if(d.mode){if(examLocked)return;S.mode=d.mode;save();render();return}
   if('reset' in d){if(b.dataset.sure){const keep=S.pasted;S=fresh();S.pasted=keep;idb.clear();save();render();toast('New attempt started.')}else{b.dataset.sure='1';b.textContent='Tap again to erase this attempt'}return}
   if(d.hint){S.hint[d.hint]=(S.hint[d.hint]||0)+1;save();const y=window.scrollY;render();window.scrollTo({top:y});
@@ -1404,8 +1406,9 @@ Return ONLY JSON: {"level":"low"|"medium"|"high","reasons":["2-4 short, specific
 if(location.hash==='#teacher')S.view='teacher';if(location.hash==='#report')S.view='report';
 if(CFG.student&&(S.view==='teacher'||S.view==='report'))S.view='start';
 if(CFG.gh){document.body.classList.add('has-mcp');if((S.view==='teacher'||S.view==='report')&&!sheetState.auto){sheetState.auto=true;loadSheet(false)}}
-/* study helper (نور): linked to the section clock and the test mode */
-window.IELTS_HELPER=Object.assign({character:'noor',idleSeconds:45},window.IELTS_HELPER||{},{
+/* study helper (نور للطالبات، سامي للطلاب): linked to the section clock and the test mode */
+window.IELTS_HELPER=Object.assign({idleSeconds:45},window.IELTS_HELPER||{},{
+  character:()=>S.g==='b'?'sami':'noor',
   mode:()=>practice()?'practice':'exam',
   section:()=>S.started&&!S.done[S.view]?({L:'listening',R:'reading',W:'writing',S:'speaking'})[S.view]||null:null,
   timeLeft:()=>SECS.some(x=>x.k===S.view)?S.tl[S.view]:null,
@@ -1476,7 +1479,8 @@ render();
     another: 'نصيحة ثانية'
   };
   const NAMES = { noor: 'نور', sami: 'سامي' };
-  const name = NAMES[cfg.character] || NAMES.noor;
+  const who = () => NAMES[call(cfg.character, 'noor')] ? call(cfg.character, 'noor') : 'noor';
+  let curChar = who(), name = NAMES[curChar];
   let section = 'general', tipIdx = 0, idleTimer = null, open = false, lastSec = null, warned = {};
 
   function detectSection() {
@@ -1537,7 +1541,7 @@ render();
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const root = document.createElement('div'); root.id = 'ih';
   root.innerHTML = `<div class="ih-bubble" role="dialog" aria-live="polite"><button class="ih-x" aria-label="إغلاق">×</button><div class="ih-content"></div></div>
-    <button class="ih-char" aria-label="${name}: افتح المساعدة">${svg(cfg.character)}</button>`;
+    <button class="ih-char" aria-label="${name}: افتح المساعدة">${svg(curChar)}</button>`;
   document.body.appendChild(root);
   root.hidden = !active();
   const content = root.querySelector('.ih-content');
@@ -1589,6 +1593,7 @@ render();
     const on = active();
     if (root.hidden === on) { root.hidden = !on; if (!on && open) { open = false; root.classList.remove('ih-open'); } }
     if (!on) return;
+    if (who() !== curChar) { curChar = who(); name = NAMES[curChar]; const b = root.querySelector('.ih-char'); b.innerHTML = svg(curChar); b.setAttribute('aria-label', name + ': افتح المساعدة'); }
     const sec = detectSection();
     if (sec !== lastSec) { lastSec = sec; tipIdx = 0; if (open) hide(); armIdle(); }
     const s = call(cfg.timeLeft, null);
