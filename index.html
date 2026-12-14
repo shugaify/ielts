@@ -1404,8 +1404,202 @@ Return ONLY JSON: {"level":"low"|"medium"|"high","reasons":["2-4 short, specific
 if(location.hash==='#teacher')S.view='teacher';if(location.hash==='#report')S.view='report';
 if(CFG.student&&(S.view==='teacher'||S.view==='report'))S.view='start';
 if(CFG.gh){document.body.classList.add('has-mcp');if((S.view==='teacher'||S.view==='report')&&!sheetState.auto){sheetState.auto=true;loadSheet(false)}}
+/* study helper (نور): linked to the section clock and the test mode */
+window.IELTS_HELPER=Object.assign({character:'noor',idleSeconds:45},window.IELTS_HELPER||{},{
+  mode:()=>practice()?'practice':'exam',
+  section:()=>S.started&&!S.done[S.view]?({L:'listening',R:'reading',W:'writing',S:'speaking'})[S.view]||null:null,
+  timeLeft:()=>SECS.some(x=>x.k===S.view)?S.tl[S.view]:null,
+  busy:()=>!!playing||!!recNow||!!(window.speechSynthesis&&speechSynthesis.speaking)
+});
 render();
 }
+</script>
+<script>
+/* IELTS Helper — مساعد الطالب في اختبار IELTS
+   إعداد وبرمجة: الدكتور عثمان محمد الشقيفي
+   Options (set window.IELTS_HELPER before this script):
+     character: 'noor' | 'sami'
+     mode: 'practice' | 'exam' | () => one of them      (exam = strategy and time only)
+     idleSeconds: 45                                     (offer help after this much inactivity)
+     section: () => 'reading'|'listening'|'writing'|'speaking'|null   (null hides the helper)
+     timeLeft: () => seconds | null                      (the test's own section clock)
+     busy: () => true while audio plays or a recording runs (no pop-ups then)
+   It never gives answers, sends nothing over the network and stores nothing. */
+(function () {
+  if (window.IELTSHelper) return;
+  const cfg = Object.assign({ character: 'noor', mode: 'practice', idleSeconds: 45, timeLeft: null, section: null, busy: null }, window.IELTS_HELPER || {});
+  const call = (f, d) => { try { return typeof f === 'function' ? f() : (f == null ? d : f); } catch (e) { return d; } };
+  const mode = () => call(cfg.mode, 'practice');
+
+  const TIPS = {
+    reading: [
+      'Skim the passage first for the main idea, then scan for key words from the question.',
+      'True / False / Not Given: “Not Given” means the passage doesn’t say it at all.',
+      'Answers usually come in the same order as the passage.',
+      'Check the word limit: “NO MORE THAN TWO WORDS” means two words or fewer.'
+    ],
+    listening: [
+      'Read the next questions before the audio starts, and underline what you must listen for.',
+      'Spelling counts: check plurals (‑s) and capital letters for names.',
+      'Speakers often correct themselves. The last thing they say is usually the answer.',
+      'Write numbers as digits: 15, not fifteen.'
+    ],
+    writing: [
+      'Plan for 5 minutes before you write: your position and two main ideas.',
+      'Task 1: write an overview of the main trends, with no opinions.',
+      'Task 2: at least 250 words, with a clear position in the introduction and the conclusion.',
+      'Use paragraphs: one main idea each, with an example.'
+    ],
+    speaking: [
+      'Answer, then add a reason and an example: “I prefer… because… For example…”.',
+      'It’s fine to pause: “That’s an interesting question. Let me think…”.',
+      'Don’t memorise answers. Examiners notice, and it lowers your score.',
+      'Part 2: use your one minute to note key words, not full sentences.'
+    ],
+    general: [
+      'Don’t spend too long on one question. Mark it, move on, and come back.',
+      'Read the instructions twice: most lost marks come from instructions, not English.',
+      'Leave 2 minutes at the end to check your answers.'
+    ]
+  };
+  const mm = s => `${Math.floor(s / 60)} دقيقة و${s % 60} ثانية`;
+  const AR = {
+    hello: n => `أهلاً! أنا ${n} 👋 تحتاج مساعدة؟`,
+    stuck: 'لاحظت إنك واقف على هذا السؤال من فترة. تبغى نصيحة؟',
+    tip: 'نصيحة لهذا القسم',
+    time: 'كم بقي من الوقت؟',
+    close: 'لا، شكراً',
+    noTime: 'ما أقدر أشوف المؤقت هنا. شيّك على الساعة أعلى الصفحة ⏱️',
+    timeLeft: s => s <= 0 ? 'انتهى وقت هذا القسم ⏰' : `باقي ${mm(s)}. ${s < 300 ? 'وقت المراجعة! ✍️' : 'خذ وقتك، أنت ماشي صح 👍'}`,
+    five: 'باقي 5 دقائق على نهاية هذا القسم ⏰ راجع إجاباتك، ولا تترك سؤالاً فارغاً.',
+    examNote: 'في وضع الاختبار أساعدك بالطريقة والوقت فقط، وليس بالإجابات 🙂',
+    another: 'نصيحة ثانية'
+  };
+  const NAMES = { noor: 'نور', sami: 'سامي' };
+  const name = NAMES[cfg.character] || NAMES.noor;
+  let section = 'general', tipIdx = 0, idleTimer = null, open = false, lastSec = null, warned = {};
+
+  function detectSection() {
+    if (cfg.section) return call(cfg.section, null) || 'general';
+    const t = (document.querySelector('h1,h2,h3,[data-section]') || {}).textContent || '';
+    const m = t.toLowerCase().match(/reading|listening|writing|speaking/);
+    return m ? m[0] : section;
+  }
+  const active = () => !cfg.section || !!call(cfg.section, null);
+
+  /* ---------- the character (original design, inline SVG) ---------- */
+  function svg(kind) {
+    const isNoor = kind !== 'sami';
+    const head = isNoor
+      ? `<path d="M30 70 Q28 18 80 16 Q132 18 130 70 L134 112 Q120 132 80 134 Q40 132 26 112 Z" fill="#1F6F78"/>
+         <path d="M44 72 Q80 40 116 72" fill="none" stroke="#2A8A95" stroke-width="5" stroke-linecap="round"/>`
+      : `<path d="M34 66 Q30 22 80 20 Q130 22 126 66 Q118 44 100 46 Q92 30 74 40 Q56 34 50 52 Q40 50 34 66 Z" fill="#2B2440"/>`;
+    const face = `<ellipse cx="80" cy="78" rx="${isNoor ? 38 : 42}" ry="${isNoor ? 40 : 44}" fill="#FCE3D2"/>`;
+    const bangs = isNoor ? '' : `<path d="M40 62 Q56 44 70 58 Q80 42 96 56 Q110 46 122 62 Q110 36 80 34 Q50 36 40 62 Z" fill="#2B2440"/>`;
+    const eye = x => `<g class="ih-eye"><ellipse cx="${x}" cy="80" rx="9" ry="12" fill="#2B2440"/>
+         <ellipse cx="${x}" cy="83" rx="6" ry="8" fill="#3E7CB1"/>
+         <circle cx="${x + 3}" cy="75" r="3.4" fill="#FFF"/><circle cx="${x - 3}" cy="86" r="1.6" fill="#FFF"/></g>`;
+    const body = `<path d="M46 128 Q80 118 114 128 L122 176 L38 176 Z" fill="#14213D"/>
+         <path d="M70 124 L80 142 L90 124" fill="#FBFBF8"/>
+         <rect x="96" y="140" width="30" height="24" rx="3" fill="#E07A2E" transform="rotate(-12 111 152)"/>
+         <path d="M100 146 L122 141" stroke="#FBFBF8" stroke-width="2" transform="rotate(-12 111 152)"/>`;
+    return `<svg viewBox="0 0 160 180" width="124" height="140" aria-label="${name}, the test helper" role="img">
+      <g class="ih-body">${body}</g>${head}${face}${bangs}
+      ${eye(64)}${eye(96)}
+      <ellipse cx="52" cy="96" rx="7" ry="4" fill="#F7A8A0" opacity=".7"/><ellipse cx="108" cy="96" rx="7" ry="4" fill="#F7A8A0" opacity=".7"/>
+      <path d="M72 100 Q80 108 88 100" fill="none" stroke="#B0473C" stroke-width="3" stroke-linecap="round"/>
+      <g class="ih-hand"><circle cx="40" cy="140" r="9" fill="#FCE3D2"/></g></svg>`;
+  }
+
+  /* ---------- styles and markup ---------- */
+  const css = `
+  #ih{position:fixed;bottom:16px;left:16px;z-index:99999;font-family:Tahoma,Arial,sans-serif;direction:rtl}
+  #ih[hidden]{display:none}
+  #ih .ih-char{cursor:pointer;animation:ih-float 3s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(20,33,61,.25));background:none;border:0;padding:0}
+  #ih .ih-eye{transform-origin:center 80px;animation:ih-blink 4.5s infinite}
+  #ih.ih-wave .ih-hand{transform-origin:46px 150px;animation:ih-wave .6s ease-in-out 3}
+  #ih .ih-bubble{position:absolute;bottom:146px;left:0;width:290px;max-width:calc(100vw - 32px);box-sizing:border-box;background:#FBFBF8;color:#14213D;border:2px solid #14213D;border-radius:18px;padding:14px 16px;box-shadow:0 10px 24px rgba(20,33,61,.18);font-size:15px;line-height:1.6;display:none}
+  #ih .ih-bubble:after{content:"";position:absolute;bottom:-11px;left:40px;width:18px;height:18px;background:#FBFBF8;border-right:2px solid #14213D;border-bottom:2px solid #14213D;transform:rotate(45deg)}
+  #ih.ih-open .ih-bubble{display:block;animation:ih-pop .25s ease-out}
+  #ih .ih-msg{margin:0 0 10px}
+  #ih .ih-en{direction:ltr;text-align:left;background:#EEF2F7;border-radius:10px;padding:8px 10px;margin:0 0 10px;font-family:Arial,sans-serif}
+  #ih .ih-btns{display:flex;flex-wrap:wrap;gap:6px}
+  #ih .ih-btns button{font:inherit;font-size:13px;border:1.5px solid #14213D;background:#FFF;color:#14213D;border-radius:999px;padding:5px 12px;cursor:pointer}
+  #ih .ih-btns button.pri{background:#14213D;color:#FBFBF8}
+  #ih .ih-x{position:absolute;top:6px;left:10px;border:0;background:none;font-size:18px;cursor:pointer;color:#4A5568}
+  @media (max-width:600px){#ih .ih-char svg{width:84px;height:95px}#ih .ih-bubble{bottom:104px}}
+  @keyframes ih-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  @keyframes ih-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+  @keyframes ih-wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-25deg)}}
+  @keyframes ih-pop{from{opacity:0;transform:translateY(8px) scale(.96)}}
+  @media (prefers-reduced-motion:reduce){#ih *{animation:none!important}}
+  @media print{#ih{display:none!important}}`;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  const root = document.createElement('div'); root.id = 'ih';
+  root.innerHTML = `<div class="ih-bubble" role="dialog" aria-live="polite"><button class="ih-x" aria-label="إغلاق">×</button><div class="ih-content"></div></div>
+    <button class="ih-char" aria-label="${name}: افتح المساعدة">${svg(cfg.character)}</button>`;
+  document.body.appendChild(root);
+  root.hidden = !active();
+  const content = root.querySelector('.ih-content');
+
+  function render(msg, en, btns) {
+    content.innerHTML = `<p class="ih-msg">${msg}</p>${en ? `<p class="ih-en">${en}</p>` : ''}<div class="ih-btns">${btns.map(b => `<button data-a="${b[0]}" class="${b[2] || ''}">${b[1]}</button>`).join('')}</div>`;
+  }
+  function menu(msg) {
+    render(msg + (mode() === 'exam' ? '<br><small>' + AR.examNote + '</small>' : ''), '', [['tip', AR.tip, 'pri'], ['time', AR.time], ['close', AR.close]]);
+  }
+  function show(msg) {
+    if (!active()) return;
+    open = true; root.classList.add('ih-open', 'ih-wave');
+    setTimeout(() => root.classList.remove('ih-wave'), 1900);
+    menu(msg || AR.hello(name));
+  }
+  function hide() { open = false; root.classList.remove('ih-open'); armIdle(); }
+  function tip() {
+    section = detectSection();
+    const list = TIPS[section] || TIPS.general;
+    const t = list[tipIdx++ % list.length];
+    render('💡 ' + AR.tip, t, [['tip', AR.another, 'pri'], ['time', AR.time], ['close', AR.close]]);
+  }
+  function time() {
+    const s = call(cfg.timeLeft, null);
+    render(s == null ? AR.noTime : AR.timeLeft(Math.max(0, Math.round(s))), '', [['tip', AR.tip, 'pri'], ['close', AR.close]]);
+  }
+  root.addEventListener('click', e => {
+    if (e.target.closest('.ih-char')) return open ? hide() : show();
+    if (e.target.closest('.ih-x')) return hide();
+    const a = e.target.closest('[data-a]'); if (!a) return;
+    ({ tip, time, close: hide })[a.dataset.a]();
+  });
+
+  function armIdle() {
+    clearTimeout(idleTimer);
+    if (!cfg.idleSeconds) return;
+    idleTimer = setTimeout(() => {
+      if (open || !active() || document.hidden) return armIdle();
+      if (call(cfg.busy, false)) return armIdle();   // audio playing or recording: wait
+      show(AR.stuck);
+    }, cfg.idleSeconds * 1000);
+  }
+  ['keydown', 'pointerdown', 'input', 'scroll'].forEach(ev => document.addEventListener(ev, e => { if (!root.contains(e.target)) armIdle(); }, { passive: true, capture: true }));
+  armIdle();
+
+  /* follow the test: show only inside a section, reset tips per section, warn at 5 minutes */
+  setInterval(() => {
+    const on = active();
+    if (root.hidden === on) { root.hidden = !on; if (!on && open) { open = false; root.classList.remove('ih-open'); } }
+    if (!on) return;
+    const sec = detectSection();
+    if (sec !== lastSec) { lastSec = sec; tipIdx = 0; if (open) hide(); armIdle(); }
+    const s = call(cfg.timeLeft, null);
+    if (s != null && s > 0 && s <= 300 && s > 290 && !warned[sec]) {
+      warned[sec] = 1;
+      if (!call(cfg.busy, false)) { open = true; root.classList.add('ih-open', 'ih-wave'); setTimeout(() => root.classList.remove('ih-wave'), 1900); render(AR.five, '', [['time', AR.time, 'pri'], ['close', AR.close]]); }
+    }
+  }, 1000);
+
+  window.IELTSHelper = { show, hide, setSection: s => { section = s; tipIdx = 0; } };
+})();
 </script>
 </body>
 </html>

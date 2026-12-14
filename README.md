@@ -37,6 +37,10 @@ In **Test settings**, **One sitting** makes a section's clock keep running even 
 - **Result codes (work everywhere):** students press **Copy result code** on the Results page and send it to the teacher, who pastes it into the Teacher tab.
 - **Google Sheets (automatic, set up):** when a student finishes the last section, the result is sent to the teacher's "IELTS results" Google Sheet. The inbox link is built into `index.html`. The script is in `ielts-results-inbox.gs`.
 
+## Study helper (Noor)
+
+A small character, Noor, floats in the corner during each section. If a student does nothing for 45 seconds she offers help: a strategy tip for the current section, or the time left on the section clock. She warns once when 5 minutes are left. She stays quiet while audio plays or a recording runs, never gives answers, sends nothing and stores nothing. In exam mode she tells the student she helps with method and time only.
+
 ## Notes
 
 - Listening audio uses the browser's built-in English voice.
